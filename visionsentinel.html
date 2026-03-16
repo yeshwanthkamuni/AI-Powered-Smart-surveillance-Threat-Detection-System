@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VisionSentinel — Neural Intelligence Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:        #020617;
+  --bg2:       rgba(15, 23, 42, 0.75);
+  --bg3:       rgba(30, 41, 59, 0.5);
+  --glass:     rgba(15, 23, 42, 0.55);
+  --glass-b:   rgba(255,255,255,0.03);
+  --border:    rgba(255,255,255,0.08);
+  --border2:   rgba(255,255,255,0.14);
+  --accent:    #4f46e5;
+  --accent-g:  rgba(79,70,229,0.35);
+  --cyan:      #06b6d4;
+  --purple:    #9333ea;
+  --green:     #10b981;
+  --amber:     #f59e0b;
+  --red:       #ef4444;
+  --pink:      #ec4899;
+  --sky:       #38bdf8;
+  --text:      #f8fafc;
+  --text2:     #94a3b8;
+  --text3:     #475569;
+  --mono:      'JetBrains Mono', monospace;
+  --sans:      'Plus Jakarta Sans', sans-serif;
+  --blur:      blur(20px);
+  --shd:       0 8px 32px rgba(0,0,0,0.7);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);}
+
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(circle at 0% 0%,   rgba(79,70,229,0.1) 0%,transparent 40%),
+    radial-gradient(circle at 100% 100%,rgba(6,182,212,0.09) 0%,transparent 40%);
+}
+
+body{display:flex;}
+
+/* ═══ SIDE NAV ═══ */
+nav{
+  width:72px;background:var(--bg2);backdrop-filter:var(--blur);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  padding:20px 0;gap:10px;align-items:center;z-index:100;flex-shrink:0;
+}
+.nav-logo{
+  width:38px;height:38px;border-radius:11px;margin-bottom:10px;
+  background:linear-gradient(135deg,var(--accent),var(--cyan));
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+  box-shadow:0 0 18px rgba(79,70,229,0.5);
+}
+.nav-sep{width:28px;height:1px;background:var(--border);margin:4px 0;}
+.nav-btn{
+  width:42px;height:42px;border-radius:11px;display:flex;align-items:center;
+  justify-content:center;font-size:18px;cursor:pointer;transition:all .2s;
+  color:var(--text3);background:transparent;border:none;position:relative;
+}
+.nav-btn:hover{color:var(--text);background:var(--border);}
+.nav-btn.active{background:linear-gradient(135deg,var(--accent),var(--purple));color:#fff;box-shadow:0 0 18px var(--accent-g);}
+.nav-btn::after{
+  content:attr(data-tip);position:absolute;left:54px;top:50%;transform:translateY(-50%);
+  background:var(--bg2);backdrop-filter:var(--blur);color:var(--text);
+  font-family:var(--mono);font-size:9px;padding:4px 10px;border-radius:6px;
+  white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;
+  border:1px solid var(--border2);letter-spacing:.05em;z-index:200;
+}
+.nav-btn:hover::after{opacity:1;}
+
+/* ═══ MAIN ═══ */
+main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;z-index:1;}
+
+/* HEADER */
+.header{
+  height:66px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg2);backdrop-filter:var(--blur);border-bottom:1px solid var(--border);
+  flex-shrink:0;z-index:90;
+}
+.logo{display:flex;align-items:center;gap:14px;}
+.logo-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--cyan));
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  box-shadow:0 0 14px rgba(79,70,229,0.5);
+}
+.logo-name{font-weight:800;font-size:17px;letter-spacing:-.3px;}
+.logo-ver{font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:2px;}
+
+.hdr-right{display:flex;gap:10px;align-items:center;}
+.pill{
+  padding:5px 12px;border-radius:100px;font-family:var(--mono);font-size:9px;font-weight:700;
+  background:var(--glass-b);border:1px solid var(--border);display:flex;align-items:center;gap:7px;
+  letter-spacing:.06em;
+}
+.pill.live-pill{border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.08);color:var(--green);}
+.pill.warn-pill{border-color:rgba(239,68,68,0.35);background:rgba(239,68,68,0.1);color:var(--red);display:none;}
+.pdot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pdot-pulse 1.8s ease-in-out infinite;}
+@keyframes pdot-pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+#hdrClock{font-family:var(--mono);font-size:11px;color:var(--text3);letter-spacing:.08em;}
+
+/* ═══ BODY GRID ═══ */
+.body-grid{
+  flex:1;display:grid;grid-template-columns:270px 1fr 320px;
+  min-height:0;overflow:hidden;
+}
+
+/* ─── LEFT SIDEBAR ─── */
+.sidebar{
+  background:var(--bg2);backdrop-filter:var(--blur);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;
+}
+.sidebar::-webkit-scrollbar{width:4px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+.s-sec{padding:20px 18px;border-bottom:1px solid var(--border);}
+.s-lbl{
+  font-family:var(--mono);font-size:9px;font-weight:700;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.18em;margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;
+}
+.s-lbl::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* Backend status card */
+.status-card{
+  background:var(--bg);border:1px solid var(--border);border-radius:12px;
+  padding:14px;font-family:var(--mono);font-size:10px;color:var(--text3);
+  line-height:1.9;letter-spacing:.04em;
+}
+.status-card b{color:var(--text2);}
+
+/* Stat mini-cards */
+.mini-stat{
+  background:var(--glass-b);border:1px solid var(--border);border-radius:12px;
+  padding:14px 16px;margin-bottom:10px;position:relative;overflow:hidden;
+}
+.mini-stat::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--accent);}
+.mini-stat.green::before{background:var(--green);}
+.mini-stat.sky::before{background:var(--sky);}
+.mini-stat.amber::before{background:var(--amber);}
+.mini-stat.red::before{background:var(--red);}
+.ms-val{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--text);line-height:1;}
+.ms-val.green{color:var(--green);}
+.ms-val.sky{color:var(--sky);}
+.ms-val.amber{color:var(--amber);}
+.ms-val.red{color:var(--red);}
+.ms-lbl{font-family:var(--mono);font-size:8px;color:var(--text3);letter-spacing:.12em;margin-top:5px;text-transform:uppercase;}
+.ms-sub{font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:3px;}
+
+/* Detection log entries */
+.det-entry{
+  background:var(--bg);border:1px solid var(--border);border-radius:10px;
+  padding:9px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;
+  animation:slide-up .25s ease-out;
+}
+@keyframes slide-up{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.det-entry.alert{border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.06);}
+.det-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.det-text{font-family:var(--mono);font-size:10px;color:var(--text2);}
+.det-time{font-size:9px;color:var(--text3);margin-top:2px;}
+
+/* ─── CENTER FEED ─── */
+.center{display:flex;flex-direction:column;background:#000;position:relative;}
+
+/* Offline overlay */
+#offlineOverlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(2,6,23,0.92);backdrop-filter:blur(16px);z-index:50;
+}
+#offlineOverlay.hidden{display:none;}
+.off-icon{font-size:48px;opacity:.2;margin-bottom:14px;}
+.off-title{font-family:var(--mono);font-size:13px;color:var(--text2);letter-spacing:.12em;margin-bottom:8px;}
+.off-cmd{font-family:var(--mono);font-size:10px;color:var(--cyan);letter-spacing:.06em;line-height:2;}
+
+/* MJPEG live image */
+#liveFeed{
+  width:100%;height:100%;object-fit:cover;display:block;
+  position:absolute;inset:0;
+}
+
+/* HUD overlays */
+.feed-wrap{flex:1;position:relative;overflow:hidden;}
+.hud-tl{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:10;}
+.hud-tr{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;z-index:10;}
+.hud-bl{position:absolute;bottom:12px;left:12px;display:flex;gap:8px;pointer-events:none;z-index:10;}
+.hud-chip{
+  background:rgba(2,6,23,0.82);backdrop-filter:blur(10px);
+  padding:5px 12px;border-radius:8px;font-family:var(--mono);font-size:9px;
+  color:var(--cyan);border:1px solid rgba(6,182,212,0.2);letter-spacing:.06em;
+}
+.hud-chip.alert-chip{
+  background:rgba(239,68,68,0.12);color:var(--red);
+  border-color:rgba(239,68,68,0.35);display:none;
+}
+.hud-chip.alert-chip.visible{display:block;animation:flash-in .3s ease-out;}
+@keyframes flash-in{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
+
+/* Threat banner */
+.threat-banner{
+  position:absolute;top:0;left:0;right:0;padding:10px;z-index:20;
+  background:var(--red);color:#fff;font-family:var(--mono);font-size:12px;
+  font-weight:700;letter-spacing:.1em;text-align:center;
+  display:none;animation:banner-in .3s ease-out;
+}
+.threat-banner.visible{display:block;}
+@keyframes banner-in{from{opacity:0;transform:translateY(-100%);}to{opacity:1;transform:translateY(0);}}
+
+/* Corner brackets */
+.corner{position:absolute;width:20px;height:20px;border-color:rgba(79,70,229,0.45);border-style:solid;pointer-events:none;z-index:5;}
+.corner-tl{top:8px;left:8px;border-width:2px 0 0 2px;}
+.corner-tr{top:8px;right:8px;border-width:2px 2px 0 0;}
+.corner-bl{bottom:8px;left:8px;border-width:0 0 2px 2px;}
+.corner-br{bottom:8px;right:8px;border-width:0 2px 2px 0;}
+.scan-line{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(6,182,212,0.5),transparent);animation:scan 5s linear infinite;pointer-events:none;z-index:6;}
+@keyframes scan{from{top:0}to{top:100%}}
+
+/* REC badge */
+.rec-badge{
+  display:none;align-items:center;gap:5px;
+  background:rgba(2,6,23,0.8);padding:4px 10px;border-radius:8px;
+  font-family:var(--mono);font-size:9px;color:var(--red);
+  border:1px solid rgba(239,68,68,0.25);
+}
+.rec-badge.visible{display:flex;}
+.rec-dot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:blink 1s steps(1) infinite;}
+@keyframes blink{50%{opacity:0;}}
+
+/* Feed bottom bar */
+.feed-bar{
+  height:36px;background:var(--bg2);backdrop-filter:var(--blur);border-top:1px solid var(--border);
+  display:flex;align-items:center;padding:0 14px;gap:20px;flex-shrink:0;
+}
+.fb{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.06em;}
+.fb span{color:var(--text2);}
+
+/* ─── RIGHT PANEL ─── */
+.rpanel{
+  background:var(--bg2);backdrop-filter:var(--blur);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;
+}
+.rpanel::-webkit-scrollbar{width:4px;}
+.rpanel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+.rp-inner{padding:20px 18px;}
+
+/* Metric cards (right panel) */
+.m-card{
+  background:var(--glass-b);border:1px solid var(--border);border-radius:16px;
+  padding:18px;margin-bottom:14px;transition:border-color .2s;
+}
+.m-card:hover{border-color:rgba(79,70,229,0.35);}
+.m-icon{font-size:22px;margin-bottom:10px;}
+.m-val{font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:4px;}
+.m-lbl{font-size:11px;color:var(--text2);font-weight:600;letter-spacing:.04em;}
+.m-note{font-size:10px;margin-top:6px;}
+
+/* Density bar */
+.dens-card{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;}
+.dens-track{height:6px;background:var(--bg);border-radius:10px;overflow:hidden;margin-top:10px;}
+.dens-fill{height:100%;background:var(--green);border-radius:10px;width:5%;transition:width .5s,background .5s;}
+
+/* Trend chart */
+.chart-wrap{height:80px;margin-top:4px;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<!-- ═══ SIDE NAV ═══ -->
+<nav>
+  <div class="nav-logo">👁</div>
+  <div class="nav-sep"></div>
+  <button class="nav-btn" data-tip="Dashboard" onclick="location.href='dashboard.html'">⬢</button>
+  <button class="nav-btn" data-tip="ANPR Sentinel" onclick="location.href='anpr.html'">🚗</button>
+  <button class="nav-btn" data-tip="Face ID">👤</button>
+  <button class="nav-btn active" data-tip="VisionSentinel">👁</button>
+  <div style="flex:1"></div>
+  <button class="nav-btn" data-tip="Settings">⚙</button>
+</nav>
+
+<!-- ═══ MAIN ═══ -->
+<main>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">👁</div>
+      <div>
+        <div class="logo-name">VisionSentinel</div>
+        <div class="logo-ver">Neural Intelligence Hub — Live Tracking</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="pill" id="fpsPill">
+        <span style="color:var(--text3)">FPS</span>
+        <span id="hdrFps">—</span>
+      </div>
+      <div class="pill live-pill" id="livePill" style="display:none">
+        <div class="pdot"></div>LIVE STREAM
+      </div>
+      <div class="pill warn-pill" id="alertPill">
+        <div class="pdot"></div>UNKNOWN PERSON
+      </div>
+      <div id="hdrClock">00:00:00</div>
+    </div>
+  </header>
+
+  <!-- BODY GRID -->
+  <div class="body-grid">
+
+    <!-- ─── LEFT SIDEBAR ─── -->
+    <aside class="sidebar">
+
+      <!-- Backend status -->
+      <div class="s-sec">
+        <div class="s-lbl">Backend Status</div>
+        <div class="status-card">
+          <div>Server: <span id="srvStatus" style="color:var(--red)">offline</span></div>
+          <div>Mode: <span id="srvMode" style="color:var(--text2)">—</span></div>
+          <div>Uptime: <span id="srvUptime" style="color:var(--text2)">—</span></div>
+          <div style="margin-top:8px;color:var(--text3)">
+            Run <span style="color:var(--cyan)">python vision_server.py</span><br>
+            Port: <span style="color:var(--cyan)">5051</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Session crossing counts -->
+      <div class="s-sec">
+        <div class="s-lbl">Crossing Counts</div>
+        <div class="mini-stat sky">
+          <div class="ms-val sky" id="sPeopleCrossed">0</div>
+          <div class="ms-lbl">People Crossed Line</div>
+        </div>
+        <div class="mini-stat green">
+          <div class="ms-val green" id="sVehiclesCrossed">0</div>
+          <div class="ms-lbl">Vehicles Crossed Line</div>
+        </div>
+        <div class="mini-stat red">
+          <div class="ms-val red" id="sAlerts">0</div>
+          <div class="ms-lbl">Unknown Person Alerts</div>
+        </div>
+        <div class="mini-stat amber">
+          <div class="ms-val amber" id="sFaces">0</div>
+          <div class="ms-lbl">Faces Recognised</div>
+        </div>
+      </div>
+
+      <!-- Detection log -->
+      <div class="s-sec" style="flex:1;">
+        <div class="s-lbl">Detection Log</div>
+        <div id="detLog" style="max-height:320px;overflow-y:auto;">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--text3);text-align:center;padding:20px 0;">
+            Waiting for detections…
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ─── CENTER FEED ─── -->
+    <section class="center">
+
+      <!-- Offline overlay -->
+      <div id="offlineOverlay">
+        <div class="off-icon">📷</div>
+        <div class="off-title">CAMERA FEED UNAVAILABLE</div>
+        <div class="off-cmd">
+          Start backend to enable live camera:<br>
+          <code>python vision_server.py</code><br><br>
+          Feed URL: <code>http://localhost:5051/vision_feed</code>
+        </div>
+      </div>
+
+      <!-- Feed area -->
+      <div class="feed-wrap" id="feedWrap">
+        <img id="liveFeed" alt="VisionSentinel Live Feed" onerror="handleFeedError()">
+
+        <!-- HUD corners + scan -->
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+        <div class="scan-line"></div>
+
+        <!-- Top-left HUD chips -->
+        <div class="hud-tl">
+          <div class="hud-chip" id="camChip">CAM-01 · ENTRANCE HALL</div>
+          <div class="hud-chip" id="modeChip">MODE: LIVE TRACKING</div>
+          <div class="hud-chip alert-chip" id="unknownChip">⚠ UNKNOWN PERSON DETECTED</div>
+        </div>
+
+        <!-- Top-right HUD -->
+        <div class="hud-tr">
+          <div class="rec-badge" id="recBadge">
+            <div class="rec-dot"></div>REC
+          </div>
+          <div class="hud-chip" id="fpsChip">FPS: —</div>
+        </div>
+
+        <!-- Bottom-left counters -->
+        <div class="hud-bl">
+          <div class="hud-chip" id="peopleChip">👤 People: 0</div>
+          <div class="hud-chip" id="vehicleChip">🚗 Vehicles: 0</div>
+        </div>
+
+        <!-- Threat banner -->
+        <div class="threat-banner" id="threatBanner">
+          ⚠&nbsp; UNKNOWN PERSON DETECTED — ALERT TRIGGERED
+        </div>
+      </div>
+
+      <!-- Feed bottom bar -->
+      <div class="feed-bar">
+        <div class="fb">STREAM: <span id="fbStream">OFFLINE</span></div>
+        <div class="fb">PEOPLE: <span id="fbPeople">0</span></div>
+        <div class="fb">VEHICLES: <span id="fbVehicles">0</span></div>
+        <div class="fb">DENSITY: <span id="fbDensity">LOW</span></div>
+        <div style="flex:1"></div>
+        <div class="fb" id="fbTime"></div>
+      </div>
+
+    </section>
+
+    <!-- ─── RIGHT PANEL ─── -->
+    <aside class="rpanel">
+      <div class="rp-inner">
+
+        <div class="s-lbl" style="margin-bottom:14px;">Live Metrics</div>
+
+        <!-- People in frame -->
+        <div class="m-card">
+          <div class="m-icon">👥</div>
+          <div class="m-val" id="mPeople" style="color:var(--sky)">0</div>
+          <div class="m-lbl">PEOPLE IN FRAME</div>
+          <div class="m-note" id="mPeopleNote" style="color:var(--green)">Baseline: Normal</div>
+        </div>
+
+        <!-- Vehicles in frame -->
+        <div class="m-card">
+          <div class="m-icon">🚗</div>
+          <div class="m-val" id="mVehicles" style="color:var(--green)">0</div>
+          <div class="m-lbl">VEHICLES IN FRAME</div>
+          <div class="m-note" style="color:var(--text3)">Live detection</div>
+        </div>
+
+        <!-- Density -->
+        <div class="dens-card">
+          <div class="s-lbl" style="margin-bottom:8px;">Crowd Density</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span id="densLabel" style="font-size:15px;font-weight:800;color:var(--green)">LOW</span>
+            <span id="densRatio" style="font-family:var(--mono);font-size:10px;color:var(--text3)">0.0000</span>
+          </div>
+          <div class="dens-track">
+            <div class="dens-fill" id="densFill"></div>
+          </div>
+        </div>
+
+        <!-- People trend chart -->
+        <div class="m-card" style="padding:14px;">
+          <div class="s-lbl" style="margin-bottom:8px;">People Count — Trend</div>
+          <div class="chart-wrap">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Alert log -->
+        <div class="m-card" style="padding:14px;">
+          <div class="s-lbl" style="margin-bottom:10px;">Alert History</div>
+          <div id="alertLog" style="font-family:var(--mono);font-size:9px;color:var(--text3);line-height:2;max-height:160px;overflow-y:auto;">
+            No alerts yet.
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+  </div><!-- body-grid -->
+</main>
+
+<script>
+// ═══════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════
+const BACKEND      = 'http://localhost:5051';
+const FEED_URL     = `${BACKEND}/vision_feed`;
+const SSE_URL      = `${BACKEND}/vision_events`;
+const STATS_URL    = `${BACKEND}/vision_stats`;
+
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+let backendAlive   = false;
+let sseSource      = null;
+let alertTimer     = null;
+let alertCount     = 0;
+let facesCount     = 0;
+let alertEntries   = [];
+let detEntries     = [];
+let trendData      = Array(60).fill(0);
+
+// ═══════════════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════════════
+function tick(){
+  const n = new Date();
+  document.getElementById('hdrClock').textContent = n.toLocaleTimeString('en-GB');
+  document.getElementById('fbTime').textContent   =
+    n.toISOString().replace('T',' ').slice(0,19) + ' UTC';
+}
+setInterval(tick,1000); tick();
+
+// ═══════════════════════════════════════════════
+//  TREND CHART
+// ═══════════════════════════════════════════════
+const tChart = new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: Array(60).fill(''),
+    datasets: [{
+      data: [...trendData],
+      borderColor: '#4f46e5',
+      borderWidth: 1.5,
+      backgroundColor: 'rgba(79,70,229,0.08)',
+      fill: true, tension: 0.4, pointRadius: 0
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    scales: {
+      x: { display: false },
+      y: {
+        display: true, min: 0, max: 20,
+        grid:  { color: 'rgba(79,70,229,0.08)' },
+        ticks: { color: 'rgba(148,163,184,0.5)', font: { family:'JetBrains Mono',size:8 }, maxTicksLimit: 4 },
+        border: { display: false }
+      }
+    }
+  }
+});
+
+// ═══════════════════════════════════════════════
+//  BACKEND HEALTH CHECK
+// ═══════════════════════════════════════════════
+async function checkBackend(){
+  try {
+    const r = await fetch(STATS_URL, { signal: AbortSignal.timeout(2000) });
+    if(r.ok){
+      if(!backendAlive) onBackendConnect();
+      backendAlive = true;
+      return true;
+    }
+  } catch(e){}
+  if(backendAlive) onBackendDisconnect();
+  backendAlive = false;
+  return false;
+}
+setInterval(checkBackend, 4000);
+checkBackend();
+
+function onBackendConnect(){
+  // Show MJPEG feed
+  const img = document.getElementById('liveFeed');
+  img.src   = FEED_URL + '?t=' + Date.now();
+  document.getElementById('offlineOverlay').classList.add('hidden');
+  document.getElementById('recBadge').classList.add('visible');
+  document.getElementById('livePill').style.display = 'flex';
+  document.getElementById('fbStream').textContent   = 'LIVE';
+  document.getElementById('fbStream').style.color   = 'var(--green)';
+  document.getElementById('srvStatus').textContent  = 'online';
+  document.getElementById('srvStatus').style.color  = 'var(--green)';
+  document.getElementById('srvMode').textContent    = 'Live Camera + Tracking';
+  startSSE();
+  addDetLog('info', '✅', 'VisionSentinel backend connected', '');
+}
+
+function onBackendDisconnect(){
+  document.getElementById('offlineOverlay').classList.remove('hidden');
+  document.getElementById('liveFeed').src = '';
+  document.getElementById('recBadge').classList.remove('visible');
+  document.getElementById('livePill').style.display  = 'none';
+  document.getElementById('fbStream').textContent    = 'OFFLINE';
+  document.getElementById('fbStream').style.color    = 'var(--red)';
+  document.getElementById('srvStatus').textContent   = 'offline';
+  document.getElementById('srvStatus').style.color   = 'var(--red)';
+  if(sseSource){ sseSource.close(); sseSource = null; }
+}
+
+function handleFeedError(){
+  document.getElementById('offlineOverlay').classList.remove('hidden');
+  document.getElementById('recBadge').classList.remove('visible');
+}
+
+// ═══════════════════════════════════════════════
+//  SSE — receive real-time metrics
+// ═══════════════════════════════════════════════
+function startSSE(){
+  if(sseSource){ sseSource.close(); sseSource = null; }
+  sseSource = new EventSource(SSE_URL);
+
+  sseSource.addEventListener('metrics', e => {
+    const m = JSON.parse(e.data);
+    updateMetrics(m);
+  });
+
+  sseSource.onerror = () => {
+    sseSource.close(); sseSource = null;
+    setTimeout(()=>{ if(backendAlive) startSSE(); }, 3000);
+  };
+}
+
+// ═══════════════════════════════════════════════
+//  UPDATE METRICS FROM SSE
+// ═══════════════════════════════════════════════
+function updateMetrics(m){
+  const people   = m.people_in_frame   ?? 0;
+  const vehicles = m.vehicles_in_frame ?? 0;
+  const crossed  = m.people_crossed    ?? 0;
+  const vcrossed = m.vehicles_crossed  ?? 0;
+  const density  = m.density  ?? 'LOW';
+  const dratio   = m.density_ratio ?? 0;
+  const fps      = m.fps ?? 0;
+  const unknown  = m.unknown_alert ?? false;
+  const uptime   = m.uptime_s ?? 0;
+
+  // Cumulative alert/face counts from backend
+  if(m.unknown_alerts !== undefined){
+    alertCount = m.unknown_alerts;
+    document.getElementById('sAlerts').textContent = alertCount;
+  }
+  if(m.faces_recognised !== undefined){
+    facesCount = m.faces_recognised;
+    document.getElementById('sFaces').textContent = facesCount;
+  }
+
+  // HUD chips
+  document.getElementById('peopleChip').textContent  = `👤 People: ${people}`;
+  document.getElementById('vehicleChip').textContent = `🚗 Vehicles: ${vehicles}`;
+
+  // Bottom bar
+  document.getElementById('fbPeople').textContent   = people;
+  document.getElementById('fbVehicles').textContent = vehicles;
+  document.getElementById('fbDensity').textContent  = density;
+
+  // Header FPS
+  document.getElementById('hdrFps').textContent   = fps;
+  document.getElementById('fpsChip').textContent  = `FPS: ${fps}`;
+
+  // Right panel metrics
+  document.getElementById('mPeople').textContent   = people;
+  document.getElementById('mVehicles').textContent = vehicles;
+
+  const peopleNote = people > 15 ? 'High density — monitor' : people > 8 ? 'Moderate' : 'Normal';
+  const noteColor  = people > 15 ? 'var(--red)' : people > 8 ? 'var(--amber)' : 'var(--green)';
+  document.getElementById('mPeopleNote').textContent  = peopleNote;
+  document.getElementById('mPeopleNote').style.color  = noteColor;
+
+  // Crossing counts
+  document.getElementById('sPeopleCrossed').textContent   = crossed;
+  document.getElementById('sVehiclesCrossed').textContent = vcrossed;
+
+  // Density
+  const dc  = density === 'LOW' ? 'var(--green)' : density === 'MEDIUM' ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('densLabel').textContent        = density;
+  document.getElementById('densLabel').style.color        = dc;
+  document.getElementById('densRatio').textContent        = dratio.toFixed(4);
+  document.getElementById('densFill').style.width         = Math.min(dratio * 600, 100) + '%';
+  document.getElementById('densFill').style.background    = dc;
+
+  // Uptime
+  const uh = String(Math.floor(uptime/3600)).padStart(2,'0');
+  const um = String(Math.floor((uptime%3600)/60)).padStart(2,'0');
+  const us = String(uptime%60).padStart(2,'0');
+  document.getElementById('srvUptime').textContent = `${uh}:${um}:${us}`;
+
+  // Trend chart
+  trendData.push(people);
+  if(trendData.length > 60) trendData.shift();
+  tChart.data.datasets[0].data = [...trendData];
+  tChart.options.scales.y.max  = Math.max(20, Math.max(...trendData) + 5);
+  tChart.update('none');
+
+  // Unknown person alert
+  if(unknown){
+    showUnknownAlert();
+    addAlertEntry('⚠ UNKNOWN PERSON DETECTED');
+    addDetLog('alert', '⚠️', 'Unknown person detected', new Date().toLocaleTimeString('en-GB'));
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  UNKNOWN PERSON ALERT
+// ═══════════════════════════════════════════════
+let alertBeepCtx = null;
+function alertBeep(){
+  try{
+    if(!alertBeepCtx) alertBeepCtx = new(window.AudioContext||window.webkitAudioContext)();
+    const o=alertBeepCtx.createOscillator(), g=alertBeepCtx.createGain();
+    o.connect(g); g.connect(alertBeepCtx.destination);
+    o.type='sawtooth'; o.frequency.value=880;
+    g.gain.setValueAtTime(0,alertBeepCtx.currentTime);
+    g.gain.linearRampToValueAtTime(0.18,alertBeepCtx.currentTime+0.01);
+    g.gain.exponentialRampToValueAtTime(0.001,alertBeepCtx.currentTime+0.25);
+    o.start(alertBeepCtx.currentTime); o.stop(alertBeepCtx.currentTime+0.25);
+  }catch(e){}
+}
+
+function showUnknownAlert(){
+  alertBeep();
+  document.getElementById('threatBanner').classList.add('visible');
+  document.getElementById('unknownChip').classList.add('visible');
+  document.getElementById('alertPill').style.display = 'flex';
+  if(alertTimer) clearTimeout(alertTimer);
+  alertTimer = setTimeout(()=>{
+    document.getElementById('threatBanner').classList.remove('visible');
+    document.getElementById('unknownChip').classList.remove('visible');
+    document.getElementById('alertPill').style.display = 'none';
+  }, 5000);
+}
+
+// ═══════════════════════════════════════════════
+//  DETECTION LOG (left panel)
+// ═══════════════════════════════════════════════
+function addDetLog(type, icon, text, time){
+  detEntries.unshift({ type, icon, text, time: time || new Date().toLocaleTimeString('en-GB') });
+  if(detEntries.length > 30) detEntries.pop();
+  renderDetLog();
+}
+
+function renderDetLog(){
+  const el = document.getElementById('detLog');
+  el.innerHTML = detEntries.map(d => `
+    <div class="det-entry ${d.type === 'alert' ? 'alert' : ''}">
+      <div class="det-icon" style="background:${d.type==='alert'?'rgba(239,68,68,0.12)':'rgba(79,70,229,0.1)'}">
+        ${d.icon}
+      </div>
+      <div>
+        <div class="det-text">${d.text}</div>
+        <div class="det-time">${d.time}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  ALERT LOG (right panel)
+// ═══════════════════════════════════════════════
+function addAlertEntry(text){
+  const ts = new Date().toLocaleTimeString('en-GB');
+  alertEntries.unshift(`<span style="color:var(--red)">${ts}</span>  ${text}`);
+  if(alertEntries.length > 20) alertEntries.pop();
+  document.getElementById('alertLog').innerHTML =
+    alertEntries.join('<br>') || 'No alerts yet.';
+}
+</script>
+</body>
+</html>

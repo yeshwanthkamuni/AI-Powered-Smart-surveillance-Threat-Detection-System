@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANPR Sentinel — AI Vehicle Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#0f172a;--bg2:#1e293b;--bg3:#334155;
+  --border:rgba(255,255,255,0.05);
+  --accent:#6366f1;--accent2:#a855f7;
+  --cyan:#22d3ee;--green:#4ade80;--amber:#fbbf24;
+  --red:#f87171;--orange:#fb923c;--pink:#f472b6;
+  --text:#f8fafc;--text2:#cbd5e1;--text3:#94a3b8;
+  --shd:8px 8px 16px rgba(0,0,0,0.4),-4px -4px 10px rgba(255,255,255,0.02);
+  --shd-in:inset 4px 4px 8px rgba(255,255,255,0.05),inset -4px -4px 10px rgba(0,0,0,0.3);
+  --spec:linear-gradient(135deg,rgba(255,255,255,0.1) 0%,rgba(255,255,255,0) 50%);
+  --mono:'JetBrains Mono',monospace;--sans:'Syne',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;outline:none;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);display:flex;}
+
+/* NAV */
+nav{width:84px;display:flex;flex-direction:column;align-items:center;padding:36px 0;gap:16px;background:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);border-radius:0 28px 28px 0;box-shadow:6px 0 20px rgba(0,0,0,0.4);z-index:100;flex-shrink:0;}
+.nav-icon{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:16px;cursor:pointer;transition:all .15s;color:var(--text3);font-size:20px;background:#1e293b;box-shadow:var(--shd);position:relative;overflow:hidden;}
+.nav-icon::before{content:'';position:absolute;inset:0;background:var(--spec);pointer-events:none;}
+.nav-icon:hover{transform:translateY(-2px);color:var(--accent);}
+.nav-icon.active{background:linear-gradient(135deg,var(--accent),#a855f7);color:#fff;transform:translateY(-1px);}
+
+/* MAIN */
+main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;}
+
+/* HEADER */
+.header{background:var(--bg2);border-radius:0 0 28px 28px;box-shadow:var(--shd);height:68px;padding:14px 28px;position:relative;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;}
+.header::before{content:'';position:absolute;inset:0;background:var(--spec);pointer-events:none;}
+.logo{display:flex;align-items:center;gap:14px;}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--cyan));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 5px 0 rgba(0,0,0,0.3),0 10px 20px rgba(99,102,241,0.2);}
+.logo-name{font-size:14px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;}
+.logo-ver{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-top:1px;}
+.hdr-right{display:flex;align-items:center;gap:14px;}
+.pill{font-family:var(--mono);font-size:10px;padding:4px 11px;border-radius:20px;display:flex;align-items:center;gap:6px;letter-spacing:.05em;box-shadow:var(--shd);}
+.pill-live{background:#064e3b;color:var(--green);font-weight:700;}
+.pill-anpr{background:#4c1d95;color:#c084fc;font-weight:700;}
+.pdot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pdot 1.8s ease-in-out infinite;}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* CONTENT */
+.content{display:grid;grid-template-columns:290px 1fr 340px;flex:1;min-height:0;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{background:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;padding:14px 12px;}
+.sidebar::-webkit-scrollbar{width:4px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:4px;}
+.sblock{margin-bottom:16px;}
+.slabel{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.2em;text-transform:uppercase;margin-bottom:9px;display:flex;align-items:center;gap:7px;}
+.slabel::after{content:'';flex:1;height:1px;background:var(--border);}
+.card{background:#1e293b;border-radius:14px;padding:13px;box-shadow:var(--shd);position:relative;overflow:hidden;margin-bottom:10px;border:1px solid var(--border);}
+.card::before{content:'';position:absolute;inset:0;background:var(--spec);pointer-events:none;}
+.card-val{font-family:var(--mono);font-size:26px;font-weight:700;margin:3px 0;line-height:1;}
+.card-lbl{font-family:var(--mono);font-size:9px;color:var(--text3);}
+
+/* Vehicle type grid */
+.vtype-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.vtype-tile{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:11px;padding:10px 11px;position:relative;overflow:hidden;transition:border-color .2s;}
+.vtype-tile:hover{background:rgba(255,255,255,0.05);}
+.vtype-tile::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;border-radius:0 2px 2px 0;}
+.vtype-tile.car::before{background:var(--cyan);}
+.vtype-tile.bus::before{background:var(--amber);}
+.vtype-tile.truck::before{background:var(--orange);}
+.vtype-tile.bike::before{background:var(--pink);}
+.vt-icon{font-size:17px;line-height:1;margin-bottom:5px;}
+.vt-count{font-family:var(--mono);font-size:22px;font-weight:700;line-height:1;}
+.vt-count.car{color:var(--cyan);}
+.vt-count.bus{color:var(--amber);}
+.vt-count.truck{color:var(--orange);}
+.vt-count.bike{color:var(--pink);}
+.vt-label{font-family:var(--mono);font-size:8px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-top:3px;}
+
+/* Chart */
+.chart-card{background:#1e293b;border-radius:14px;padding:12px;box-shadow:var(--shd);border:1px solid var(--border);position:relative;overflow:hidden;margin-bottom:10px;}
+.chart-card::before{content:'';position:absolute;inset:0;background:var(--spec);pointer-events:none;}
+.chart-wrap{height:110px;position:relative;}
+
+/* Backend status */
+.status-chip{
+  background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;
+  padding:10px 12px;font-family:var(--mono);font-size:9px;color:var(--text3);
+  line-height:1.9;letter-spacing:.04em;margin-bottom:10px;
+}
+
+/* Search */
+.search-box{width:100%;background:#0f172a;border:1px solid var(--border);border-radius:11px;padding:8px 11px;color:var(--text);font-family:var(--mono);font-size:11px;box-shadow:var(--shd-in);margin-bottom:9px;transition:border-color .2s;}
+.search-box:focus{border-color:rgba(99,102,241,0.5);}
+.search-box::placeholder{color:var(--text3);}
+
+/* CENTER */
+.center{background:#0f172a;display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--border);}
+.canvas-wrap{flex:1;position:relative;background:#020617;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:200px;}
+
+/* Live MJPEG */
+#liveFeed{width:100%;height:100%;object-fit:contain;display:none;position:absolute;inset:0;background:#000;}
+/* Upload/video preview canvas */
+#previewCanvas{max-width:100%;max-height:100%;display:none;}
+/* Placeholder */
+#feedPlaceholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:var(--mono);font-size:11px;color:var(--text3);letter-spacing:.08em;}
+#feedPlaceholder .phi{font-size:42px;opacity:.2;}
+
+/* HUD overlay */
+.vid-overlay{position:absolute;top:14px;left:14px;display:flex;flex-direction:column;gap:7px;pointer-events:none;z-index:10;}
+.hud-chip{background:rgba(15,23,42,0.88);backdrop-filter:blur(12px);padding:5px 13px;border-radius:11px;font-family:var(--mono);font-size:10px;color:var(--cyan);border:1px solid var(--border);}
+.hud-alert{background:rgba(248,113,113,0.12);color:var(--red);border-color:rgba(248,113,113,0.3);display:none;}
+.hud-alert.on{display:block;}
+
+/* Offline overlay */
+#offlineOverlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(15,23,42,0.92);backdrop-filter:blur(14px);z-index:20;}
+#offlineOverlay.hidden{display:none;}
+.off-icon{font-size:40px;opacity:.2;margin-bottom:14px;}
+.off-title{font-family:var(--mono);font-size:12px;color:var(--text2);letter-spacing:.12em;margin-bottom:8px;}
+.off-cmd{font-family:var(--mono);font-size:10px;color:var(--cyan);line-height:2;text-align:center;}
+
+/* Loader */
+#loader{position:absolute;inset:0;background:rgba(15,23,42,0.84);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:15;}
+.spin{width:38px;height:38px;border:3px solid var(--bg3);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-text{font-family:var(--mono);font-size:11px;margin-top:16px;letter-spacing:2px;color:var(--text3);}
+
+/* Progress bar */
+#progBar{width:260px;height:5px;background:var(--bg3);border-radius:3px;margin-top:14px;overflow:hidden;display:none;}
+#progFill{height:100%;background:var(--accent);border-radius:3px;width:0%;transition:width .4s;}
+
+/* Selector overlay */
+.selector-overlay{position:absolute;inset:0;background:rgba(15,23,42,0.92);display:flex;align-items:center;justify-content:center;z-index:150;backdrop-filter:blur(15px);transition:all .4s;}
+.sel-title{font-size:22px;font-weight:800;margin-bottom:6px;letter-spacing:-.3px;}
+.sel-sub{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.12em;margin-bottom:28px;}
+.sel-btns{display:flex;gap:18px;justify-content:center;}
+.sel-btn{width:136px;height:136px;border-radius:22px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;transition:all .2s;box-shadow:var(--shd);border:1px solid var(--border);}
+.sel-btn:hover{transform:translateY(-5px);background:var(--bg3);border-color:var(--accent);}
+
+/* RIGHT PANEL */
+.logs-panel{background:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);display:flex;flex-direction:column;overflow:hidden;}
+.logs-header{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+
+/* TABS */
+.panel-tabs{display:flex;gap:5px;padding:9px 12px 8px;flex-shrink:0;border-bottom:1px solid var(--border);}
+.ptab{flex:1;font-family:var(--mono);font-size:9px;letter-spacing:.06em;padding:6px 4px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;transition:all .15s;text-transform:uppercase;text-align:center;}
+.ptab:hover{color:var(--text2);background:rgba(255,255,255,0.04);}
+.ptab.active{background:rgba(99,102,241,0.14);color:var(--accent);border-color:rgba(99,102,241,0.38);}
+.ptab.tab-bl.active{background:rgba(248,113,113,0.1);color:var(--red);border-color:rgba(248,113,113,0.35);}
+.ptab.tab-ch.active{background:rgba(251,191,36,0.09);color:var(--amber);border-color:rgba(251,191,36,0.32);}
+
+.tab-pane{display:none;flex:1;overflow-y:auto;padding:10px 12px;}
+.tab-pane.active{display:block;}
+.tab-pane::-webkit-scrollbar{width:4px;}
+.tab-pane::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:4px;}
+
+/* LOG ENTRIES */
+.log-entry{background:var(--bg);border-radius:12px;padding:9px 11px;margin-bottom:9px;display:flex;align-items:center;gap:9px;border:1px solid var(--border);transition:all .2s;cursor:pointer;animation:entry-in .25s ease-out;}
+@keyframes entry-in{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+.log-entry:hover{transform:translateX(-3px);border-color:rgba(99,102,241,0.3);}
+.log-entry.bl{border-color:rgba(248,113,113,0.3);background:rgba(248,113,113,0.04);}
+.log-entry.bl:hover{border-color:var(--red);}
+.log-entry.ch{border-color:rgba(251,191,36,0.25);background:rgba(251,191,36,0.03);}
+.log-entry.ch:hover{border-color:var(--amber);}
+.log-entry.new{animation:flash-new .7s ease-out;}
+@keyframes flash-new{from{background:rgba(99,102,241,0.18)}to{background:var(--bg)}}
+
+.le-ico{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;background:rgba(255,255,255,0.04);border:1px solid var(--border);}
+.le-ico.bl-ico{background:rgba(248,113,113,0.1);border-color:rgba(248,113,113,0.22);}
+.le-ico.ch-ico{background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.22);}
+.plate-num{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text);}
+.plate-meta{font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:2px;}
+
+.badge{padding:2px 7px;border-radius:6px;font-family:var(--mono);font-size:8px;font-weight:700;text-transform:uppercase;flex-shrink:0;border:1px solid;}
+.b-threat{color:var(--red);border-color:rgba(248,113,113,0.38);background:rgba(248,113,113,0.1);}
+.b-clear{color:var(--green);border-color:rgba(74,222,128,0.28);background:rgba(74,222,128,0.07);}
+.b-challan{color:var(--amber);border-color:rgba(251,191,36,0.28);background:rgba(251,191,36,0.07);}
+
+/* Section header cards */
+.sec-card-red{background:rgba(248,113,113,0.06);border:1px solid rgba(248,113,113,0.18);border-radius:12px;padding:12px;margin-bottom:12px;}
+.sec-card-amb{background:rgba(251,191,36,0.05);border:1px solid rgba(251,191,36,0.15);border-radius:12px;padding:12px;margin-bottom:12px;}
+.sec-big{font-family:var(--mono);font-size:26px;font-weight:700;margin:4px 0 2px;line-height:1;}
+.sec-sub{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.06em;}
+
+/* Action buttons */
+.act-btn{width:100%;padding:9px;border-radius:11px;border:1px solid var(--border);background:linear-gradient(135deg,#1e293b,#0f172a);color:var(--text2);font-family:var(--mono);font-size:10px;letter-spacing:.07em;cursor:pointer;box-shadow:var(--shd);transition:all .2s;margin-bottom:7px;}
+.act-btn:hover{border-color:rgba(99,102,241,0.4);color:var(--text);}
+.act-btn.amber{border-color:rgba(251,191,36,0.25);color:var(--amber);background:rgba(251,191,36,0.06);}
+.act-btn.amber:hover{background:rgba(251,191,36,0.1);}
+.act-btn.sm{width:auto;padding:5px 14px;margin:0;}
+
+.empty-msg{font-family:var(--mono);font-size:9px;color:var(--text3);text-align:center;padding:24px 0;letter-spacing:.06em;}
+
+/* VIDEO CONTROLS */
+.video-controls{
+  position:absolute;bottom:0;left:0;right:0;z-index:30;
+  background:linear-gradient(transparent,rgba(10,12,22,0.92));
+  padding:28px 16px 10px;display:none;flex-direction:column;gap:6px;
+  transition:opacity .2s;
+}
+.video-controls.visible{display:flex;}
+.vc-row{display:flex;align-items:center;gap:10px;}
+.vc-btn{
+  width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);
+  background:rgba(255,255,255,0.07);color:var(--text);font-size:13px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .15s;flex-shrink:0;
+}
+.vc-btn:hover{background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.25);}
+.vc-btn.active{background:rgba(99,102,241,0.3);border-color:var(--accent);}
+.vc-seek{
+  flex:1;-webkit-appearance:none;appearance:none;height:4px;
+  background:rgba(255,255,255,0.15);border-radius:2px;cursor:pointer;outline:none;
+}
+.vc-seek::-webkit-slider-thumb{
+  -webkit-appearance:none;width:12px;height:12px;border-radius:50%;
+  background:var(--accent);cursor:pointer;box-shadow:0 0 6px rgba(99,102,241,0.6);
+}
+.vc-time{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.04em;white-space:nowrap;}
+.vc-speed{
+  font-family:var(--mono);font-size:9px;background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.1);color:var(--text2);border-radius:6px;
+  padding:3px 7px;cursor:pointer;letter-spacing:.04em;
+}
+.vc-speed:hover{background:rgba(255,255,255,0.12);}
+/* scan-line on video */
+.vid-scan{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(34,211,238,.4),transparent);animation:scan 5s linear infinite;pointer-events:none;z-index:6;}
+@keyframes scan{from{top:0}to{top:100%}}
+/* processing badge on video */
+.vid-proc-badge{
+  position:absolute;top:12px;right:14px;
+  background:rgba(15,23,42,0.85);backdrop-filter:blur(10px);
+  padding:4px 12px;border-radius:10px;font-family:var(--mono);font-size:9px;
+  color:var(--cyan);border:1px solid rgba(34,211,238,0.2);display:none;z-index:20;
+}
+.vid-proc-badge.visible{display:block;}
+
+/* Sidebar initial hidden */
+.sidebar,.logs-panel{opacity:0;pointer-events:none;transition:opacity .5s;}
+.active-state .sidebar,.active-state .logs-panel{opacity:1;pointer-events:auto;}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <div class="nav-icon" onclick="location.href='dashboard.html'" title="Overview">⬢</div>
+  <div class="nav-icon active" title="ANPR Sentinel">🚗</div>
+  <div class="nav-icon" onclick="location.href='dashboard.html'" title="Face Recognition">👤</div>
+  <div class="nav-icon" onclick="location.href='visionsentinel.html'" title="VisionSentinel">👁</div>
+  <div class="nav-icon" onclick="location.href='dashboard.html'" title="Settings">⚙</div>
+</nav>
+
+<main id="appBody">
+
+  <!-- ═══ SOURCE SELECTOR ═══ -->
+  <div class="selector-overlay" id="startSelector">
+    <div style="text-align:center;max-width:520px;">
+      <h2 class="sel-title">Initialize Detection Stream</h2>
+      <div class="sel-sub">SELECT INPUT SOURCE TO BEGIN ANPR ANALYSIS</div>
+      <div class="sel-btns">
+
+        <div class="sel-btn" onclick="initLive()">
+          <div style="font-size:30px;">📡</div>
+          <div style="font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text2);letter-spacing:.1em;">LIVE CAMERA</div>
+          <div style="font-family:var(--mono);font-size:8px;color:var(--text3);">Webcam MJPEG</div>
+        </div>
+
+        <div class="sel-btn" onclick="document.getElementById('fileInp').click()">
+          <div style="font-size:30px;">📁</div>
+          <div style="font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text2);letter-spacing:.1em;">UPLOAD MEDIA</div>
+          <div style="font-family:var(--mono);font-size:8px;color:var(--text3);">Image or Video</div>
+          <input type="file" id="fileInp" style="display:none" accept="image/*,video/*" onchange="initUpload(this)">
+        </div>
+
+      </div>
+      <div style="margin-top:22px;font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;">
+        SERVER: <span id="selSrv" style="color:var(--red);">CHECKING…</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ HEADER ═══ -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🆔</div>
+      <div>
+        <div class="logo-name">ANPR Sentinel</div>
+        <div class="logo-ver">Vehicle Intelligence v2.1</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="pill pill-anpr" id="ocrPill"><div class="pdot"></div><span id="ocrLabel">OCR STANDBY</span></div>
+      <div class="pill pill-live" id="livePill" style="display:none;"><div class="pdot"></div>LIVE</div>
+      <div class="pill" id="fpsPill" style="display:none;font-family:var(--mono);font-size:10px;color:var(--cyan);">FPS —</div>
+      <div id="clock" style="font-family:var(--mono);font-size:11px;color:var(--text3);">00:00:00</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ════ LEFT SIDEBAR ════ -->
+    <div class="sidebar">
+
+      <!-- Backend status -->
+      <div class="sblock">
+        <div class="slabel">Backend</div>
+        <div class="status-chip">
+          Server: <span id="srvStatus" style="color:var(--red);">offline</span><br>
+          Mode: <span id="srvMode" style="color:var(--text2);">—</span><br>
+          Blacklist: <span id="srvBl" style="color:var(--text2);">0</span> entries &nbsp;·&nbsp;
+          Challan: <span id="srvCh" style="color:var(--text2);">0</span> entries<br>
+          <span style="color:var(--text3);">Run <span style="color:var(--cyan);">python anpr_server.py</span></span>
+        </div>
+      </div>
+
+      <!-- Enforcement Filters -->
+      <div class="sblock">
+        <div class="slabel">Enforcement Filters</div>
+        <input class="search-box" type="text" id="plateSearch" placeholder="Search plate number…" oninput="filterPlates()">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <label style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;color:var(--text2);cursor:pointer;">
+            <input type="checkbox" id="chkWatchlist" onchange="filterPlates()"> Watchlist Only
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;color:var(--text2);cursor:pointer;">
+            <input type="checkbox" id="chkHighConf" onchange="filterPlates()"> High Confidence (≥90%)
+          </label>
+        </div>
+      </div>
+
+      <!-- Session Stats -->
+      <div class="sblock">
+        <div class="slabel">Session Stats</div>
+        <div class="card">
+          <div class="card-lbl">Total Plates Detected</div>
+          <div class="card-val" id="statTotal">0</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Threats Flagged</div>
+          <div class="card-val" id="statFlags" style="color:var(--red);">0</div>
+          <div id="t-high" style="display:none;font-family:var(--mono);font-size:9px;color:var(--red);margin-top:4px;">⚠ THREAT ACTIVE</div>
+          <div id="t-none" style="display:none;font-family:var(--mono);font-size:9px;color:var(--green);margin-top:4px;">✓ ALL CLEAR</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Challans Issued</div>
+          <div class="card-val" id="statChallans" style="color:var(--amber);">0</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Total Passengers Est.</div>
+          <div class="card-val" id="statPassengers" style="color:var(--cyan);">0</div>
+        </div>
+      </div>
+
+      <!-- Vehicle Breakdown -->
+      <div class="sblock">
+        <div class="slabel">Vehicle Breakdown</div>
+        <div class="vtype-grid">
+          <div class="vtype-tile car">
+            <div class="vt-icon">🚗</div>
+            <div class="vt-count car" id="vt-car">0</div>
+            <div class="vt-label">Cars</div>
+          </div>
+          <div class="vtype-tile bus">
+            <div class="vt-icon">🚌</div>
+            <div class="vt-count bus" id="vt-bus">0</div>
+            <div class="vt-label">Buses</div>
+          </div>
+          <div class="vtype-tile truck">
+            <div class="vt-icon">🚛</div>
+            <div class="vt-count truck" id="vt-truck">0</div>
+            <div class="vt-label">Trucks</div>
+          </div>
+          <div class="vtype-tile bike">
+            <div class="vt-icon">🏍️</div>
+            <div class="vt-count bike" id="vt-bike">0</div>
+            <div class="vt-label">Bikes</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bar Chart -->
+      <div class="sblock">
+        <div class="slabel">Count Chart</div>
+        <div class="chart-card">
+          <div class="chart-wrap">
+            <canvas id="vtypeChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="sblock">
+        <div class="slabel">Actions</div>
+        <button class="act-btn" onclick="resetSession()">↺ &nbsp;RESET SESSION</button>
+        <button class="act-btn" onclick="exportCSV()">⬇ &nbsp;EXPORT LOG (CSV)</button>
+        <button class="act-btn" onclick="reloadBlacklist()">↻ &nbsp;RELOAD BLACKLIST</button>
+        <button class="act-btn" onclick="reloadChallan()">↻ &nbsp;RELOAD CHALLAN LIST</button>
+      </div>
+
+    </div><!-- /sidebar -->
+
+    <!-- ════ CENTER ════ -->
+    <div class="center">
+      <div class="canvas-wrap" id="feedWrap">
+
+        <!-- Offline overlay -->
+        <div id="offlineOverlay">
+          <div class="off-icon">📷</div>
+          <div class="off-title">CAMERA FEED UNAVAILABLE</div>
+          <div class="off-cmd">
+            Start backend:<br>
+            <code>python anpr_server.py</code><br>
+            Then select Live Camera or Upload Media
+          </div>
+        </div>
+
+        <!-- Live MJPEG -->
+        <img id="liveFeed" alt="Live Feed" onerror="handleFeedError()">
+
+        <!-- Video player (local playback) -->
+        <video id="videoPlayer" playsinline style="display:none;width:100%;height:100%;object-fit:contain;position:absolute;inset:0;background:#000;"></video>
+
+        <!-- Detection overlay canvas on top of video -->
+        <canvas id="overlayCanvas" style="display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
+
+        <!-- Static image preview canvas -->
+        <canvas id="previewCanvas"></canvas>
+
+        <!-- Placeholder when no source active -->
+        <div id="feedPlaceholder">
+          <div class="phi">🎥</div>
+          <div>WAITING FOR INPUT SOURCE</div>
+        </div>
+
+        <!-- HUD overlay -->
+        <div class="vid-overlay">
+          <div class="hud-chip" id="srcChip">SOURCE: NONE</div>
+          <div class="hud-chip hud-alert" id="alertChip">⚠ WATCHLIST MATCH DETECTED</div>
+          <div class="hud-chip hud-alert" id="challanChip" style="color:var(--amber);border-color:rgba(251,191,36,0.3);">📋 CHALLAN VEHICLE DETECTED</div>
+        </div>
+
+        <!-- Scan line -->
+        <div class="vid-scan"></div>
+
+        <!-- Processing badge (shows while backend analyses video) -->
+        <div class="vid-proc-badge" id="procBadge">⚙ ANALYSING…</div>
+
+        <!-- Processing loader (image upload only) -->
+        <div id="loader">
+          <div class="spin"></div>
+          <div class="loader-text" id="loaderText">PROCESSING…</div>
+          <div id="progBar"><div id="progFill"></div></div>
+        </div>
+
+        <!-- Video controls (shown when video is loaded) -->
+        <div class="video-controls" id="videoControls">
+          <div class="vc-row">
+            <input type="range" class="vc-seek" id="seekBar" value="0" min="0" step="0.01"
+                   oninput="seekVideo(this.value)" style="margin:0;">
+          </div>
+          <div class="vc-row">
+            <button class="vc-btn" id="playBtn" onclick="togglePlay()" title="Play / Pause">▶</button>
+            <button class="vc-btn" onclick="skipVideo(-5)" title="-5s">⏪</button>
+            <button class="vc-btn" onclick="skipVideo(5)"  title="+5s">⏩</button>
+            <span class="vc-time" id="vcTime">0:00 / 0:00</span>
+            <div style="flex:1;"></div>
+            <select class="vc-speed" id="speedSel" onchange="setSpeed(this.value)" title="Playback speed">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1× (10fps)</option>
+              <option value="2">2×</option>
+            </select>
+            <button class="vc-btn" onclick="toggleMute()" id="muteBtn" title="Mute">🔊</button>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /center -->
+
+    <!-- ════ RIGHT PANEL ════ -->
+    <div class="logs-panel">
+      <div class="logs-header">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.18em;text-transform:uppercase;">Detection Registry</div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--text3);" id="logCount">0 records</div>
+      </div>
+
+      <div class="panel-tabs">
+        <button class="ptab active"  id="tab-all" onclick="switchTab('all')">All</button>
+        <button class="ptab tab-bl"  id="tab-bl"  onclick="switchTab('bl')">⚠ Blacklisted</button>
+        <button class="ptab tab-ch"  id="tab-ch"  onclick="switchTab('ch')">📋 Challan</button>
+      </div>
+
+      <!-- ALL -->
+      <div class="tab-pane active" id="pane-all">
+        <div id="allLog"><div class="empty-msg">No detections yet</div></div>
+      </div>
+
+      <!-- BLACKLISTED -->
+      <div class="tab-pane" id="pane-bl">
+        <div class="sec-card-red">
+          <div style="font-family:var(--mono);font-size:9px;color:rgba(248,113,113,0.65);letter-spacing:.12em;">BLACKLISTED VEHICLES</div>
+          <div class="sec-big" id="blCount" style="color:var(--red);">0</div>
+          <div class="sec-sub" id="blSub">No blacklisted vehicles detected</div>
+        </div>
+        <div id="blLog"><div class="empty-msg">No blacklisted vehicles</div></div>
+      </div>
+
+      <!-- CHALLAN -->
+      <div class="tab-pane" id="pane-ch">
+        <div class="sec-card-amb">
+          <div style="font-family:var(--mono);font-size:9px;color:rgba(251,191,36,0.65);letter-spacing:.12em;">CHALLAN VEHICLES</div>
+          <div class="sec-big" id="chCount" style="color:var(--amber);">0</div>
+          <div class="sec-sub" id="chSub">No challan records this session</div>
+          <div style="margin-top:10px;">
+            <button class="act-btn amber sm" onclick="issueChallanManual()">+ ISSUE CHALLAN</button>
+          </div>
+        </div>
+        <div id="chLog"><div class="empty-msg">No challans issued</div></div>
+      </div>
+
+    </div><!-- /logs-panel -->
+  </div><!-- /content -->
+</main>
+
+<script>
+'use strict';
+// ══════════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════════
+const BACKEND   = 'http://localhost:5050';
+const MJPEG_URL = `${BACKEND}/video_feed`;
+const IMG_API   = `${BACKEND}/api/anpr/upload/image`;
+const VID_API   = `${BACKEND}/api/anpr/upload/video`;
+const JOB_API   = `${BACKEND}/api/anpr/job`;
+const SSE_URL   = `${BACKEND}/events`;
+const STATS_URL = `${BACKEND}/stats`;
+
+const CHALLAN_REASONS = [
+  'Overspeeding','No Helmet','Signal Jump','Wrong Lane','No Seatbelt',
+  'Expired Registration','Triple Riding','No Pollution Certificate',
+  'Drunk Driving','No Parking Zone'
+];
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let allPlates   = [];   // {plate, ts, is_threat, is_challan, conf, vehicle, vclass, challan_reason?, challan_no?}
+let blPlates    = [];
+let chPlates    = [];
+let isLive      = false;
+let sseSource   = null;
+let backendAlive = false;
+let alertTimer  = null;
+let challanTimer = null;
+const vtCounts  = { car:0, bus:0, truck:0, bike:0 };
+
+// ══════════════════════════════════════════════
+//  CHART
+// ══════════════════════════════════════════════
+const vtChart = new Chart(document.getElementById('vtypeChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Cars','Buses','Trucks','Bikes'],
+    datasets: [{
+      data: [0,0,0,0],
+      backgroundColor: ['rgba(34,211,238,.65)','rgba(251,191,36,.65)','rgba(251,146,60,.65)','rgba(244,114,182,.65)'],
+      borderColor:     ['rgba(34,211,238,1)',   'rgba(251,191,36,1)',  'rgba(251,146,60,1)',  'rgba(244,114,182,1)'],
+      borderWidth: 1, borderRadius: 5
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: 'rgba(15,23,42,.92)',
+        titleFont: { family:'JetBrains Mono', size:9 },
+        bodyFont:  { family:'JetBrains Mono', size:9 },
+        callbacks: { label: c => ` ${c.raw} detected` }
+      }
+    },
+    scales: {
+      x: { grid:{display:false}, ticks:{color:'rgba(148,163,184,.55)',font:{family:'JetBrains Mono',size:8}}, border:{display:false} },
+      y: { beginAtZero:true, grid:{color:'rgba(255,255,255,.04)',lineWidth:.5}, ticks:{color:'rgba(148,163,184,.5)',font:{family:'JetBrains Mono',size:8},maxTicksLimit:5,stepSize:1}, border:{display:false} }
+    }
+  }
+});
+
+function updateChart(){
+  vtChart.data.datasets[0].data = [vtCounts.car, vtCounts.bus, vtCounts.truck, vtCounts.bike];
+  vtChart.update('none');
+}
+
+// ══════════════════════════════════════════════
+//  CLOCK
+// ══════════════════════════════════════════════
+setInterval(() => document.getElementById('clock').textContent = new Date().toLocaleTimeString(), 1000);
+document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+
+// ══════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════
+function switchTab(t) {
+  ['all','bl','ch'].forEach(id => {
+    document.getElementById('tab-'+id).classList.toggle('active', id===t);
+    document.getElementById('pane-'+id).classList.toggle('active', id===t);
+  });
+}
+
+// ══════════════════════════════════════════════
+//  BACKEND HEALTH
+// ══════════════════════════════════════════════
+async function checkBackend() {
+  try {
+    const r = await fetch(STATS_URL, { signal: AbortSignal.timeout(2500) });
+    if (!r.ok) throw new Error('not ok');
+
+    const s = await r.json();
+
+    document.getElementById('srvStatus').textContent = 'online';
+    document.getElementById('srvStatus').style.color = 'var(--green)';
+    document.getElementById('srvBl').textContent     = s.blacklist_count || 0;
+    document.getElementById('srvCh').textContent     = s.challan_count   || 0;
+
+    const selSrv = document.getElementById('selSrv');
+    if (selSrv) { selSrv.textContent = 'ONLINE ✓'; selSrv.style.color = 'var(--green)'; }
+
+    backendAlive = true;
+    return true;
+
+  } catch(e) {
+    backendAlive = false;
+
+    document.getElementById('srvStatus').textContent = 'offline';
+    document.getElementById('srvStatus').style.color = 'var(--red)';
+
+    const selSrv = document.getElementById('selSrv');
+    if (selSrv) { selSrv.textContent = 'OFFLINE — run anpr_server.py'; selSrv.style.color = 'var(--red)'; }
+
+    return false;
+  }
+}
+setInterval(checkBackend, 5000);
+checkBackend();
+
+// ══════════════════════════════════════════════
+//  AUDIO
+// ══════════════════════════════════════════════
+let _ac = null;
+function playBeep(freqs) {
+  try {
+    if (!_ac) _ac = new(window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach(([f, delay, dur]) => {
+      const o = _ac.createOscillator(), g = _ac.createGain();
+      o.connect(g); g.connect(_ac.destination);
+      o.type = 'sawtooth'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, _ac.currentTime + delay);
+      g.gain.linearRampToValueAtTime(0.2, _ac.currentTime + delay + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, _ac.currentTime + delay + dur);
+      o.start(_ac.currentTime + delay);
+      o.stop(_ac.currentTime + delay + dur);
+    });
+  } catch(e) {}
+}
+const playThreatAlert  = () => playBeep([[880,0,.12],[660,.15,.12],[880,.30,.25]]);
+const playChallanBeep  = () => playBeep([[1100,0,.1],[1300,.12,.1]]);
+
+// ══════════════════════════════════════════════
+//  INIT — LIVE CAMERA
+// ══════════════════════════════════════════════
+async function initLive() {
+  const ok = await checkBackend();
+  if (!ok) {
+    alert('Backend not running.\nStart with: python anpr_server.py\nThen try again.');
+    return;
+  }
+  activateDashboard('live');
+
+  const img = document.getElementById('liveFeed');
+  img.src   = MJPEG_URL + '?t=' + Date.now();
+  img.style.display = 'block';
+  document.getElementById('feedPlaceholder').style.display = 'none';
+  document.getElementById('previewCanvas').style.display   = 'none';
+  document.getElementById('offlineOverlay').classList.add('hidden');
+  document.getElementById('livePill').style.display = 'flex';
+  document.getElementById('srcChip').textContent    = 'SOURCE: WEBCAM · LIVE';
+  document.getElementById('srvMode').textContent    = 'Live Camera';
+  document.getElementById('ocrLabel').textContent   = 'OCR ACTIVE';
+  isLive = true;
+
+  startSSE();
+}
+
+function handleFeedError() {
+  document.getElementById('liveFeed').style.display = 'none';
+  document.getElementById('offlineOverlay').classList.remove('hidden');
+  document.getElementById('livePill').style.display = 'none';
+}
+
+// ══════════════════════════════════════════════
+//  INIT — FILE UPLOAD
+// ══════════════════════════════════════════════
+async function initUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  input.value = '';  // allow re-upload of same file
+
+  const ok = await checkBackend();
+  if (!ok) {
+    alert('Backend not running.\nStart with: python anpr_server.py\nThen try again.');
+    return;
+  }
+
+  activateDashboard('upload');
+  document.getElementById('offlineOverlay').classList.add('hidden');
+  document.getElementById('feedPlaceholder').style.display = 'none';
+  document.getElementById('liveFeed').style.display        = 'none';
+  document.getElementById('srcChip').textContent = `SOURCE: ${file.name.toUpperCase()}`;
+  document.getElementById('srvMode').textContent = file.type.startsWith('video/') ? 'Video Upload' : 'Image Upload';
+
+  if (file.type.startsWith('video/')) {
+    await processVideo(file);
+  } else {
+    await processImage(file);
+  }
+}
+
+function activateDashboard(mode) {
+  document.getElementById('startSelector').style.opacity      = '0';
+  document.getElementById('startSelector').style.pointerEvents = 'none';
+  setTimeout(() => document.getElementById('startSelector').style.display = 'none', 400);
+  document.getElementById('appBody').classList.add('active-state');
+}
+
+// ══════════════════════════════════════════════
+//  PROCESS IMAGE
+// ══════════════════════════════════════════════
+async function processImage(file) {
+  showLoader('ANALYSING IMAGE…');
+  const fd = new FormData();
+  fd.append('file', file);
+  document.getElementById('ocrLabel').textContent = 'OCR PROCESSING…';
+
+  try {
+    const r = await fetch(IMG_API, { method:'POST', body:fd });
+    if (!r.ok) { showCanvasError('Server error ' + r.status); return; }
+    const d = await r.json();
+    if (d.error) { showCanvasError('Error: ' + d.error); return; }
+
+    // Always show annotated image
+    if (d.annotated_image) {
+      showAnnotatedImage(d.annotated_image);
+    }
+
+    const results = d.results || [];
+    processResults(results);
+    document.getElementById('ocrLabel').textContent = 'OCR COMPLETE';
+
+  } catch(e) {
+    console.error(e);
+    showCanvasError('Network error — is backend running?');
+    document.getElementById('ocrLabel').textContent = 'OCR ERROR';
+  } finally {
+    hideLoader();
+  }
+}
+
+// ══════════════════════════════════════════════
+//  VIDEO PLAYER STATE
+// ══════════════════════════════════════════════
+let videoDetections = [];   // [{time_s, results:[]}] — detections keyed by video timestamp
+let overlayRAF      = null;
+
+// ── Overlay draw loop (runs every animation frame while video plays) ──
+function startOverlayLoop() {
+  const video   = document.getElementById('videoPlayer');
+  const canvas  = document.getElementById('overlayCanvas');
+  const ctx     = canvas.getContext('2d');
+
+  function drawOverlay() {
+    // Size canvas to match video display size
+    const rect = video.getBoundingClientRect();
+    if (canvas.width !== rect.width || canvas.height !== rect.height) {
+      canvas.width  = rect.width  || video.videoWidth  || 800;
+      canvas.height = rect.height || video.videoHeight || 450;
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const W = canvas.width, H = canvas.height;
+    const vW = video.videoWidth  || W;
+    const vH = video.videoHeight || H;
+    const sx = W / vW, sy = H / vH;
+
+    // Find detections closest to current playback time
+    const t = video.currentTime;
+    let best = null, bestDiff = Infinity;
+    videoDetections.forEach(entry => {
+      const diff = Math.abs(entry.time_s - t);
+      if (diff < bestDiff && diff < 3.0) { // show if within 3 seconds
+        bestDiff = diff; best = entry;
+      }
+    });
+
+    if (best) {
+      best.results.forEach(d => {
+        if (!d.bbox || !d.plate) return;
+        const [bx1, by1, bx2, by2] = d.bbox;
+        const x  = bx1*sx, y  = by1*sy;
+        const bw = (bx2-bx1)*sx, bh = (by2-by1)*sy;
+
+        const col = d.is_threat ? '#f87171' : d.is_challan ? '#fb923c' : '#4ade80';
+
+        // Box
+        ctx.strokeStyle = col; ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, bw, bh);
+
+        // Corner accents
+        const cl = Math.min(12, bw/4, bh/4);
+        ctx.lineWidth = 3;
+        [[x,y,cl,cl],[x+bw,y,-cl,cl],[x,y+bh,cl,-cl],[x+bw,y+bh,-cl,-cl]].forEach(([cx,cy,dx,dy]) => {
+          ctx.beginPath(); ctx.moveTo(cx+dx,cy); ctx.lineTo(cx,cy); ctx.lineTo(cx,cy+dy); ctx.stroke();
+        });
+
+        // Label
+        const label = d.plate + (d.is_threat ? '  ⚠ BLACKLISTED' : d.is_challan ? '  📋 CHALLAN' : '  ✓ CLEAR');
+        ctx.font = 'bold 11px JetBrains Mono';
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = d.is_threat ? 'rgba(248,113,113,.88)' : d.is_challan ? 'rgba(251,146,60,.88)' : 'rgba(0,0,0,.78)';
+        ctx.fillRect(x, y - 20, tw + 12, 18);
+        ctx.fillStyle = d.is_threat || d.is_challan ? '#fff' : col;
+        ctx.fillText(label, x + 6, y - 6);
+      });
+    }
+
+    // Timestamp watermark
+    ctx.fillStyle = 'rgba(34,211,238,.45)';
+    ctx.font = '9px JetBrains Mono';
+    ctx.textAlign = 'left';
+    ctx.fillText(fmtDur(t) + ' / ' + fmtDur(video.duration), 8, H - 8);
+
+    overlayRAF = requestAnimationFrame(drawOverlay);
+  }
+
+  if (overlayRAF) cancelAnimationFrame(overlayRAF);
+  overlayRAF = requestAnimationFrame(drawOverlay);
+}
+
+function stopOverlayLoop() {
+  if (overlayRAF) { cancelAnimationFrame(overlayRAF); overlayRAF = null; }
+}
+
+// ══════════════════════════════════════════════
+//  VIDEO PLAYER STATE
+// ══════════════════════════════════════════════
+let vidFrames   = [];     // base64 annotated frames from backend
+let vidFPS      = 10;     // sampling fps of backend frames (10fps)
+let vidPlaying  = false;
+let vidCurFrame = 0;
+let vidTimer    = null;
+
+function stopVidPlayback() {
+  vidPlaying = false;
+  if (vidTimer) { clearInterval(vidTimer); vidTimer = null; }
+}
+
+// Draw one annotated frame onto the preview canvas
+function renderVidFrame(idx) {
+  if (!vidFrames[idx]) return;
+  vidCurFrame = idx;
+  const canvas = document.getElementById('previewCanvas');
+  const ctx    = canvas.getContext('2d');
+  const img    = new Image();
+  img.onload = () => {
+    if (canvas.width !== img.width || canvas.height !== img.height) {
+      canvas.width  = img.width;
+      canvas.height = img.height;
+    }
+    ctx.drawImage(img, 0, 0);
+    // Seek bar + time
+    document.getElementById('seekBar').max   = Math.max(0, vidFrames.length - 1);
+    document.getElementById('seekBar').value = idx;
+    const t   = idx / vidFPS;
+    const tot = (vidFrames.length - 1) / vidFPS;
+    document.getElementById('vcTime').textContent = fmtDur(t) + ' / ' + fmtDur(tot);
+  };
+  img.src = 'data:image/jpeg;base64,' + vidFrames[idx];
+}
+
+function startVidPlayback() {
+  if (vidTimer) clearInterval(vidTimer);
+  vidPlaying = true;
+  document.getElementById('playBtn').textContent = '⏸';
+  vidTimer = setInterval(() => {
+    if (!vidPlaying) return;
+    if (vidCurFrame >= vidFrames.length - 1) {
+      // Loop back
+      vidCurFrame = 0;
+    } else {
+      vidCurFrame++;
+    }
+    renderVidFrame(vidCurFrame);
+  }, 1000 / vidFPS);
+}
+
+// Controls wired to annotated frame playback
+function togglePlay() {
+  if (vidPlaying) {
+    vidPlaying = false;
+    if (vidTimer) { clearInterval(vidTimer); vidTimer = null; }
+    document.getElementById('playBtn').textContent = '▶';
+  } else {
+    startVidPlayback();
+  }
+}
+function seekVideo(val) {
+  vidCurFrame = Math.round(parseFloat(val));
+  renderVidFrame(vidCurFrame);
+}
+function skipVideo(sec) {
+  const delta = Math.round(sec * vidFPS);
+  vidCurFrame = Math.max(0, Math.min(vidFrames.length - 1, vidCurFrame + delta));
+  renderVidFrame(vidCurFrame);
+}
+function setSpeed(val) {
+  const base = 10; vidFPS = parseFloat(val) * base;
+  if (vidPlaying) { stopVidPlayback(); startVidPlayback(); }
+}
+function toggleMute() {
+  // No audio in annotated frame mode — just toggle icon
+  const btn = document.getElementById('muteBtn');
+  btn.textContent = btn.textContent === '🔊' ? '🔇' : '🔊';
+}
+function fmtDur(s) {
+  if (!isFinite(s) || s < 0) return '0:00';
+  const m = Math.floor(s/60), ss = Math.floor(s%60);
+  return `${m}:${String(ss).padStart(2,'0')}`;
+}
+
+// ══════════════════════════════════════════════
+//  PROCESS VIDEO  — uploads to backend, shows
+//  backend-annotated frames with detection boxes
+// ══════════════════════════════════════════════
+async function processVideo(file) {
+  // Reset state
+  vidFrames   = [];
+  vidCurFrame = 0;
+  vidFPS      = 10;   // match backend VISUAL_FPS default; updated when job responds
+  stopVidPlayback();
+
+  // Hide video element, show canvas for annotated frames
+  const canvas    = document.getElementById('previewCanvas');
+  const overlay   = document.getElementById('overlayCanvas');
+  const vidEl     = document.getElementById('videoPlayer');
+  const controls  = document.getElementById('videoControls');
+  const procBadge = document.getElementById('procBadge');
+  const seekBar   = document.getElementById('seekBar');
+  const ctx       = canvas.getContext('2d');
+
+  vidEl.style.display    = 'none';   // hide raw video — we use canvas instead
+  overlay.style.display  = 'none';   // no overlay needed (backend draws boxes)
+  canvas.style.display   = 'block';
+  controls.classList.add('visible');
+  procBadge.classList.add('visible');
+  procBadge.textContent  = '⚙ UPLOADING…';
+
+  document.getElementById('feedPlaceholder').style.display = 'none';
+  document.getElementById('liveFeed').style.display        = 'none';
+  document.getElementById('offlineOverlay').classList.add('hidden');
+  document.getElementById('ocrLabel').textContent          = 'UPLOADING…';
+
+  // Draw "uploading" placeholder on canvas
+  canvas.width = 800; canvas.height = 450;
+  ctx.fillStyle = '#020617'; ctx.fillRect(0,0,800,450);
+  ctx.fillStyle = 'rgba(34,211,238,.6)'; ctx.font = '14px JetBrains Mono';
+  ctx.textAlign = 'center';
+  ctx.fillText('UPLOADING VIDEO TO BACKEND…', 400, 225);
+
+  // ── Upload file ──
+  const fd = new FormData();
+  fd.append('file', file);
+  let jobId;
+  try {
+    const r = await fetch(VID_API, { method:'POST', body:fd });
+    if (!r.ok) { showCanvasError('Upload failed: ' + r.status); return; }
+    const d = await r.json();
+    if (d.error) { showCanvasError(d.error); return; }
+    jobId = d.job_id;
+    console.log('[VIDEO] Job ID:', jobId);
+  } catch(e) {
+    showCanvasError('Network error — is anpr_server.py running?');
+    return;
+  }
+
+  // ── Poll job + fetch annotated frames as they arrive ──
+  const MAX_WAIT   = 10 * 60 * 1000;   // 10 min max
+  const POLL_MS    = 800;
+  const started    = Date.now();
+  let lastFrameIdx = -1;
+  let lastDetLen   = 0;
+
+  while (true) {
+    if (Date.now() - started > MAX_WAIT) {
+      showCanvasError('TIMEOUT — try a shorter video clip.');
+      break;
+    }
+
+    await new Promise(r => setTimeout(r, POLL_MS));
+
+    // Poll job status
+    let job;
+    try {
+      const r = await fetch(`${JOB_API}/${jobId}`);
+      if (!r.ok) continue;
+      job = await r.json();
+    } catch(e) { continue; }
+
+    const frameCount = job.frame_count || 0;
+    const pct        = job.total > 0 ? job.progress / job.total : 0.02;
+    if (job.fps) vidFPS = job.fps;  // use backend-reported fps
+
+    // ── Sync vehicle counts from backend vehicle_summary ──
+    const vs = job.vehicle_summary || {};
+    if (vs.total !== undefined && vs.total > 0) {
+      vtCounts.car   = vs.car   || 0;
+      vtCounts.bus   = vs.bus   || 0;
+      vtCounts.truck = vs.truck || 0;
+      vtCounts.bike  = (vs.motorcycle || 0) + (vs.van || 0);
+      updateVehicleTiles();
+      updateChart();
+    }
+
+    // Update header pill and badge
+    document.getElementById('ocrLabel').textContent =
+      job.status === 'processing'
+        ? `FRAME ${job.progress}/${job.total}`
+        : (job.status === 'done' ? 'COMPLETE' : 'QUEUED…');
+
+    const passLabel = job.progress < job.total
+      ? `⚙ PASS 1: ${job.progress}/${job.total} frames ready`
+      : `⚙ PASS 2: reading plates… (${frameCount} frames)`;
+    procBadge.textContent = job.status === 'processing'
+      ? passLabel
+      : (job.status === 'done' ? `✓ DONE — ${frameCount} frames` : '⏳ QUEUED…');
+
+    // ── Fetch any new annotated frames (parallel for speed) ──
+    if (frameCount > lastFrameIdx + 1) {
+      const toFetch = [];
+      for (let fi = lastFrameIdx + 1; fi < frameCount; fi++) toFetch.push(fi);
+
+      // Fetch all new frames in parallel (Promise.all)
+      const fetchedB64 = await Promise.all(
+        toFetch.map(fi =>
+          fetch(`${JOB_API}/${jobId}/frame/${fi}`)
+            .then(r => r.ok ? r.blob() : null)
+            .then(blob => blob
+              ? new Promise(res => {
+                  const rd = new FileReader();
+                  rd.onload = () => res(rd.result.split(',')[1]);
+                  rd.readAsDataURL(blob);
+                })
+              : '')
+            .catch(() => '')
+        )
+      );
+
+      const wasEmpty = vidFrames.length === 0;
+      for (const b64 of fetchedB64) vidFrames.push(b64 || '');
+      lastFrameIdx = toFetch[toFetch.length - 1];
+
+      // Show the very first frame immediately
+      if (wasEmpty && vidFrames.length > 0) {
+        renderVidFrame(0);
+        seekBar.max = 0;
+      }
+    }
+
+    // Update seek bar max
+    if (vidFrames.length > 0) {
+      seekBar.max = Math.max(0, vidFrames.length - 1);
+    }
+
+    // Show partial detections in log
+    const allDets = (job.results || []).filter(r => r.plate && r.plate !== '');
+    if (allDets.length > lastDetLen) {
+      processResults(allDets.slice(lastDetLen));
+      lastDetLen = allDets.length;
+    }
+
+    if (job.status === 'done') {
+      // Fetch any remaining frames in parallel
+      if (frameCount > lastFrameIdx + 1) {
+        const remaining = [];
+        for (let fi = lastFrameIdx + 1; fi < frameCount; fi++) remaining.push(fi);
+        const fetched = await Promise.all(
+          remaining.map(fi =>
+            fetch(`${JOB_API}/${jobId}/frame/${fi}`)
+              .then(r => r.ok ? r.blob() : null)
+              .then(blob => blob ? new Promise(res => {
+                const rd = new FileReader();
+                rd.onload = () => res(rd.result.split(',')[1]);
+                rd.readAsDataURL(blob);
+              }) : '')
+              .catch(() => '')
+          )
+        );
+        for (const b64 of fetched) vidFrames.push(b64 || '');
+      }
+
+      // Process all final detections
+      const final = (job.results || []).filter(r => r.plate && r.plate !== '');
+      if (final.length > lastDetLen) {
+        processResults(final.slice(lastDetLen));
+      }
+
+      // Final vehicle summary sync
+      const vsFinal = job.vehicle_summary || {};
+      if (vsFinal.total > 0) {
+        vtCounts.car   = vsFinal.car   || 0;
+        vtCounts.bus   = vsFinal.bus   || 0;
+        vtCounts.truck = vsFinal.truck || 0;
+        vtCounts.bike  = (vsFinal.motorcycle || 0) + (vsFinal.van || 0);
+        updateVehicleTiles();
+        updateChart();
+      }
+
+      // Update seek bar
+      seekBar.max = Math.max(0, vidFrames.length - 1);
+
+      const msg = vidFrames.length > 0
+        ? `✓ VIDEO PROCESSED — ${vidFrames.length} FRAMES  |  ${final.length} PLATE(S)`
+        : 'PROCESSING COMPLETE';
+      procBadge.textContent = msg;
+
+      // Render frame 0 first, then start autoplay once image is loaded
+      if (vidFrames.length > 0) {
+        // renderVidFrame is async (Image.onload), give it 200ms then start playing
+        renderVidFrame(0);
+        setTimeout(() => startVidPlayback(), 200);
+      }
+
+      console.log('[VIDEO] Complete:', vidFrames.length, 'frames,', final.length, 'plates');
+      setTimeout(() => procBadge.classList.remove('visible'), 5000);
+      break;
+    }
+
+    if (job.status === 'error') {
+      showCanvasError('BACKEND ERROR:\n' + (job.error || 'unknown'));
+      document.getElementById('ocrLabel').textContent = 'ERROR';
+      break;
+    }
+  }
+}
+// ══════════════════════════════════════════════
+//  SSE — live events from backend
+// ══════════════════════════════════════════════
+function startSSE() {
+  if (sseSource) { sseSource.close(); sseSource = null; }
+  sseSource = new EventSource(SSE_URL);
+
+  // frame_detection fires every frame for every vehicle box
+  // — only add to log when a real plate is present; READING... placeholders
+  //   are capped per vehicle type to avoid log spam
+  sseSource.addEventListener('frame_detection', e => {
+    const d = JSON.parse(e.data);
+    // Skip empty/unread plates entirely — they would inflate vtCounts every frame
+    if (!d.plate || d.plate === '' || d.plate === 'UNREAD') return;
+    processResults([{
+      plate:         d.plate,
+      is_threat:     d.is_threat    || false,
+      is_challan:    d.is_challan   || false,
+      conf:          d.conf         || 0,
+      vehicle_label: d.vehicle      || 'car',
+      passengers:    d.passengers   || 1,
+      timestamp:     new Date().toISOString()
+    }]);
+  });
+
+  // detection fires only for newly logged unique plates
+  sseSource.addEventListener('detection', e => {
+    const d = JSON.parse(e.data);
+    processResults([{
+      plate:         d.plate,
+      is_threat:     d.is_threat     || false,
+      is_challan:    d.is_challan    || false,
+      conf:          d.conf          || 0,
+      vehicle_label: d.vehicle       || 'car',
+      timestamp:     new Date().toISOString()
+    }]);
+  });
+
+  sseSource.addEventListener('alert', e => {
+    showHudAlert('alertChip', 6000);
+    playThreatAlert();
+  });
+
+  sseSource.addEventListener('challan', e => {
+    showHudAlert('challanChip', 4000);
+    playChallanBeep();
+  });
+
+  sseSource.addEventListener('stats', e => {
+    const s = JSON.parse(e.data);
+    const pill = document.getElementById('fpsPill');
+    if (s.fps !== undefined) {
+      pill.textContent = `FPS ${s.fps}`;
+      pill.style.display = 'flex';
+    }
+    syncVehicleCounts(s);
+  });
+
+  sseSource.onerror = () => {
+    if (sseSource._statsPoll) { clearInterval(sseSource._statsPoll); sseSource._statsPoll = null; }
+    sseSource.close(); sseSource = null;
+    setTimeout(() => { if (isLive) startSSE(); }, 3000);
+  };
+}
+
+function showHudAlert(id, duration) {
+  const el = document.getElementById(id);
+  el.classList.add('on');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('on'), duration);
+}
+
+// ══════════════════════════════════════════════
+//  PROCESS RESULTS (both upload & SSE)
+// ══════════════════════════════════════════════
+function classifyVehicle(vt) {
+  const t = (vt || '').toLowerCase();
+  if (t.includes('bus'))   return 'bus';
+  if (t.includes('truck') || t.includes('lorry')) return 'truck';
+  if (t.includes('motor') || t.includes('bike') || t.includes('cycle')) return 'bike';
+  return 'car';
+}
+
+function vehicleIcon(vt) {
+  return { car:'🚗', bus:'🚌', truck:'🚛', bike:'🏍️' }[classifyVehicle(vt)] || '🚗';
+}
+
+function processResults(results) {
+  let changed = false;
+  results.forEach(r => {
+    const plate  = (r.plate || '').trim();
+    const vclass = classifyVehicle(r.vehicle_label || r.vehicle || 'car');
+    const vehicle = r.vehicle_label || r.vehicle || 'car';
+
+    // ── If plate is known: try to UPDATE an existing "READING" entry first ──
+    if (plate && plate !== 'UNREAD') {
+      const existing = allPlates.find(p =>
+        p.plate === 'READING...' && classifyVehicle(p.vehicle) === vclass
+      );
+      if (existing) {
+        // Upgrade the placeholder entry with real plate data
+        existing.plate      = plate;
+        existing.is_threat  = r.is_threat  || false;
+        existing.is_challan = r.is_challan || false;
+        existing.conf       = r.conf       || existing.conf;
+        existing.reading    = false;
+        changed = true;
+        if (existing.is_threat) {
+          blPlates.unshift(existing);
+          playThreatAlert();
+          showHudAlert('alertChip', 5000);
+        }
+        if (existing.is_challan) {
+          chPlates.unshift({
+            ...existing,
+            challan_reason: CHALLAN_REASONS[Math.floor(Math.random() * CHALLAN_REASONS.length)],
+            challan_no: 'TN-CH-' + String(Date.now()).slice(-7)
+          });
+          playChallanBeep();
+          showHudAlert('challanChip', 4000);
+          renderChLog();
+        }
+        return;  // updated existing — no new entry needed
+      }
+      // Fully new plate — strict dedup: skip if already in allPlates
+      if (allPlates.some(p => p.plate === plate)) return;
+    } else {
+      // No plate yet — add a "READING..." placeholder (limit 3 per vehicle type)
+      const alreadyReading = allPlates.filter(
+        p => p.plate === 'READING...' && classifyVehicle(p.vehicle) === vclass
+      ).length;
+      if (alreadyReading >= 3) return;
+    }
+
+    const entry = {
+      plate:       plate || 'READING...',
+      ts:          r.timestamp || new Date().toISOString(),
+      is_threat:   r.is_threat   || false,
+      is_challan:  r.is_challan  || false,
+      conf:        r.conf        || 0,
+      vehicle,
+      vclass,
+      passengers:  r.passengers  || 1,
+      reading:     !plate || plate === 'UNREAD',
+    };
+
+    allPlates.unshift(entry);
+    // Only increment vtCounts for real plates, not READING... placeholders
+    if (entry.plate !== 'READING...') {
+      vtCounts[vclass] = (vtCounts[vclass] || 0) + 1;
+    }
+    changed = true;
+
+    if (entry.is_threat) {
+      blPlates.unshift(entry);
+      playThreatAlert();
+      showHudAlert('alertChip', 5000);
+    }
+
+    if (entry.is_challan) {
+      chPlates.unshift({
+        ...entry,
+        challan_reason: CHALLAN_REASONS[Math.floor(Math.random() * CHALLAN_REASONS.length)],
+        challan_no: 'TN-CH-' + String(Date.now()).slice(-7)
+      });
+      playChallanBeep();
+      showHudAlert('challanChip', 4000);
+      renderChLog();
+    }
+  });
+
+  if (!changed) return;
+
+  if (allPlates.length > 200) allPlates.length = 200;
+  if (blPlates.length  > 50)  blPlates.length  = 50;
+  if (chPlates.length  > 50)  chPlates.length  = 50;
+
+  updateVehicleTiles();
+  updateChart();
+  filterPlates();
+}
+
+// ══════════════════════════════════════════════
+//  SYNC vehicle type counts from backend stats
+// ══════════════════════════════════════════════
+function syncVehicleCounts(s) {
+  let updated = false;
+  if (s.car        !== undefined) { vtCounts.car   = s.car;                        updated = true; }
+  if (s.bus        !== undefined) { vtCounts.bus   = s.bus;                        updated = true; }
+  if (s.truck      !== undefined) { vtCounts.truck = s.truck;                      updated = true; }
+  if (s.motorcycle !== undefined) { vtCounts.bike  = (s.motorcycle||0)+(s.van||0); updated = true; }
+  if (updated) { updateVehicleTiles(); updateChart(); }
+}
+
+// Global stats poll — runs every 2s in ALL modes (live + video) to keep tiles accurate
+setInterval(async () => {
+  if (!backendAlive) return;
+  try {
+    const r = await fetch(STATS_URL, { signal: AbortSignal.timeout(2000) });
+    if (r.ok) { const s = await r.json(); syncVehicleCounts(s); }
+  } catch(e) {}
+}, 2000);
+
+// ══════════════════════════════════════════════
+//  MANUAL CHALLAN
+// ══════════════════════════════════════════════
+function issueChallanManual() {
+  const q     = document.getElementById('plateSearch').value.trim().toUpperCase();
+  const plate = q || (prompt('Enter plate number:') || '').toUpperCase();
+  if (!plate) return;
+  const reason = CHALLAN_REASONS[Math.floor(Math.random() * CHALLAN_REASONS.length)];
+  chPlates.unshift({
+    plate, ts: new Date().toISOString(),
+    is_threat: false, is_challan: true,
+    vehicle: 'car', vclass: 'car', conf: 99,
+    challan_reason: reason,
+    challan_no: 'TN-CH-' + String(Date.now()).slice(-7)
+  });
+  renderChLog();
+  switchTab('ch');
+}
+
+// ══════════════════════════════════════════════
+//  UI UPDATES
+// ══════════════════════════════════════════════
+function updateVehicleTiles() {
+  document.getElementById('vt-car').textContent   = vtCounts.car;
+  document.getElementById('vt-bus').textContent   = vtCounts.bus;
+  document.getElementById('vt-truck').textContent = vtCounts.truck;
+  document.getElementById('vt-bike').textContent  = vtCounts.bike;
+}
+
+function filterPlates() {
+  const q  = document.getElementById('plateSearch').value.toUpperCase();
+  const wl = document.getElementById('chkWatchlist').checked;
+  const hc = document.getElementById('chkHighConf').checked;
+
+  const filtered = allPlates.filter(p => {
+    if (q  && p.plate !== 'READING...' && !p.plate.includes(q)) return false;
+    if (wl && !p.is_threat)         return false;
+    if (hc && p.conf < 90)          return false;
+    return true;
+  });
+
+  renderAllLog(filtered);
+  renderBlLog();
+
+  document.getElementById('logCount').textContent   = `${filtered.length} records`;
+  // statTotal = unique resolved plates; show vehicle count from tiles if no plates yet
+  const resolvedCount = allPlates.filter(p => p.plate !== 'READING...').length;
+  const totalVehicles = vtCounts.car + vtCounts.bus + vtCounts.truck + vtCounts.bike;
+  document.getElementById('statTotal').textContent      = resolvedCount || totalVehicles || 0;
+  document.getElementById('statFlags').textContent      = blPlates.length;
+  document.getElementById('statChallans').textContent   = chPlates.length;
+  // Total passenger estimate — sum across all resolved entries
+  const totalPassengers = allPlates
+    .filter(p => p.plate !== 'READING...')
+    .reduce((sum, p) => sum + (p.passengers || 1), 0);
+  document.getElementById('statPassengers').textContent = totalPassengers;
+
+  const fc = blPlates.length;
+  document.getElementById('t-high').style.display = fc > 0 ? 'block' : 'none';
+  document.getElementById('t-none').style.display = fc === 0 && allPlates.length > 0 ? 'block' : 'none';
+}
+
+function fmtTime(iso) {
+  return new Date(iso).toLocaleTimeString('en-GB', { hour12:false });
+}
+
+function renderAllLog(data) {
+  const el = document.getElementById('allLog');
+  if (!data.length) { el.innerHTML = '<div class="empty-msg">No detections yet</div>'; return; }
+  el.innerHTML = data.map((p, i) => {
+    const isReading = p.plate === 'READING...' || p.reading;
+    const plateDisplay = isReading
+      ? `<span style="color:var(--cyan);font-style:italic;animation:pdot 1.2s ease-in-out infinite;">⏳ READING PLATE...</span>`
+      : `<span style="color:var(--text);">${p.plate}</span>`;
+    const badgeClass = p.is_threat ? 'b-threat' : p.is_challan ? 'b-challan' : isReading ? '' : 'b-clear';
+    const badgeText  = p.is_threat ? 'THREAT' : p.is_challan ? 'CHALLAN' : isReading ? '' : 'CLEAR';
+    const clickHandler = isReading ? '' : `onclick="highlightPlate('${p.plate}')"`;
+    return `
+    <div class="log-entry ${p.is_threat?'bl':''}${p.is_challan?' ch':''} ${i===0?'new':''}"
+         ${clickHandler}>
+      <div class="le-ico ${p.is_threat?'bl-ico':p.is_challan?'ch-ico':''}">${vehicleIcon(p.vehicle)}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="plate-num">${plateDisplay}</div>
+        <div class="plate-meta">${fmtTime(p.ts)} · ${p.vclass.toUpperCase()} · ${p.conf}%
+          ${!isReading ? `· <span style="color:var(--cyan);">👤 ${p.passengers||1}</span>` : ''}
+        </div>
+      </div>
+      ${badgeText ? `<div class="badge ${badgeClass}">${badgeText}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderBlLog() {
+  const el = document.getElementById('blLog');
+  document.getElementById('blCount').textContent = blPlates.length;
+  document.getElementById('blSub').textContent   = blPlates.length
+    ? `${blPlates.length} blacklisted vehicle${blPlates.length>1?'s':''} detected`
+    : 'No blacklisted vehicles detected';
+  if (!blPlates.length) { el.innerHTML = '<div class="empty-msg">No blacklisted vehicles</div>'; return; }
+  el.innerHTML = blPlates.map((p, i) => `
+    <div class="log-entry bl ${i===0?'new':''}" onclick="highlightPlate('${p.plate}')">
+      <div class="le-ico bl-ico">⚠️</div>
+      <div style="flex:1;min-width:0;">
+        <div class="plate-num" style="color:var(--red);">${p.plate}</div>
+        <div class="plate-meta">${fmtTime(p.ts)} · ${p.vclass.toUpperCase()} · CONF: ${p.conf}%</div>
+      </div>
+      <div class="badge b-threat">THREAT</div>
+    </div>
+  `).join('');
+}
+
+function renderChLog() {
+  const el = document.getElementById('chLog');
+  document.getElementById('chCount').textContent = chPlates.length;
+  document.getElementById('chSub').textContent   = chPlates.length
+    ? `${chPlates.length} challan${chPlates.length>1?'s':''} issued this session`
+    : 'No challan records this session';
+  if (!chPlates.length) { el.innerHTML = '<div class="empty-msg">No challans issued</div>'; return; }
+  el.innerHTML = chPlates.map((p, i) => `
+    <div class="log-entry ch ${i===0?'new':''}" onclick="highlightPlate('${p.plate}')">
+      <div class="le-ico ch-ico">📋</div>
+      <div style="flex:1;min-width:0;">
+        <div class="plate-num" style="color:var(--amber);">${p.plate}</div>
+        <div class="plate-meta">${fmtTime(p.ts)} · ${p.challan_reason}</div>
+        <div style="font-family:var(--mono);font-size:8px;color:rgba(251,191,36,.45);margin-top:1px;">${p.challan_no}</div>
+      </div>
+      <div class="badge b-challan">CHALLAN</div>
+    </div>
+  `).join('');
+}
+
+function highlightPlate(n) {
+  document.getElementById('plateSearch').value = n;
+  filterPlates();
+  switchTab('all');
+}
+
+// ══════════════════════════════════════════════
+//  LOADER HELPERS
+// ══════════════════════════════════════════════
+function showLoader(msg) {
+  document.getElementById('loaderText').textContent = msg || 'PROCESSING…';
+  document.getElementById('loader').style.display = 'flex';
+}
+function hideLoader() {
+  document.getElementById('loader').style.display = 'none';
+}
+
+function showAnnotatedImage(dataUrl) {
+  const canvas = document.getElementById('previewCanvas');
+  const ctx    = canvas.getContext('2d');
+  const img    = new Image();
+  img.onload = () => {
+    canvas.width  = img.width;
+    canvas.height = img.height;
+    ctx.drawImage(img, 0, 0);
+    canvas.style.display = 'block';
+    document.getElementById('feedPlaceholder').style.display = 'none';
+    document.getElementById('liveFeed').style.display        = 'none';
+  };
+  img.src = dataUrl;
+}
+
+function showCanvasError(msg) {
+  const canvas = document.getElementById('previewCanvas');
+  const ctx    = canvas.getContext('2d');
+  canvas.width = 800; canvas.height = 200;
+  canvas.style.display = 'block';
+  document.getElementById('feedPlaceholder').style.display = 'none';
+  ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, 800, 200);
+  ctx.fillStyle = 'rgba(248,113,113,.8)';
+  ctx.font = '12px JetBrains Mono'; ctx.textAlign = 'center';
+  msg.split('\n').forEach((l, i) => ctx.fillText(l, 400, 90 + i * 24));
+}
+
+// ══════════════════════════════════════════════
+//  RESET
+// ══════════════════════════════════════════════
+function resetSession() {
+  allPlates = []; blPlates = []; chPlates = [];
+  vtCounts.car = 0; vtCounts.bus = 0; vtCounts.truck = 0; vtCounts.bike = 0;
+  videoDetections = [];
+  isLive = false;
+
+  // Reset backend session state (clears logged_plates + stats)
+  fetch(`${BACKEND}/reset_session`, { method:'POST' }).catch(() => {});
+
+  // Stop annotated frame playback
+  stopVidPlayback();
+  vidFrames   = [];
+  vidCurFrame = 0;
+
+  // Stop overlay loop (for video overlay canvas)
+  stopOverlayLoop();
+
+  // Reset video player element
+  const video = document.getElementById('videoPlayer');
+  video.pause();
+  try { if (video.src) URL.revokeObjectURL(video.src); } catch(e){}
+  video.removeAttribute('src');
+  video.style.display = 'none';
+  document.getElementById('overlayCanvas').style.display = 'none';
+  document.getElementById('videoControls').classList.remove('visible');
+  document.getElementById('procBadge').classList.remove('visible');
+  document.getElementById('playBtn').textContent = '▶';
+  document.getElementById('seekBar').value = 0;
+  document.getElementById('vcTime').textContent = '0:00 / 0:00';
+
+  document.getElementById('plateSearch').value = '';
+  if (sseSource) {
+    if (sseSource._statsPoll) { clearInterval(sseSource._statsPoll); sseSource._statsPoll = null; }
+    sseSource.close(); sseSource = null;
+  }
+  document.getElementById('liveFeed').style.display        = 'none';
+  document.getElementById('previewCanvas').style.display   = 'none';
+  document.getElementById('feedPlaceholder').style.display = 'flex';
+  document.getElementById('offlineOverlay').classList.remove('hidden');
+  document.getElementById('livePill').style.display  = 'none';
+  document.getElementById('fpsPill').style.display   = 'none';
+  document.getElementById('ocrLabel').textContent    = 'OCR STANDBY';
+  document.getElementById('srvMode').textContent     = '—';
+
+  // Re-show selector
+  const sel = document.getElementById('startSelector');
+  sel.style.display       = 'flex';
+  sel.style.opacity       = '1';
+  sel.style.pointerEvents = 'auto';
+  document.getElementById('appBody').classList.remove('active-state');
+  document.getElementById('fileInp').value = '';
+  updateVehicleTiles();
+  updateChart();
+  filterPlates();
+  renderChLog();
+  document.getElementById('statPassengers').textContent = '0';
+}
+
+// ══════════════════════════════════════════════
+//  EXPORT CSV
+// ══════════════════════════════════════════════
+function exportCSV() {
+  if (!allPlates.length) { alert('No detections to export.'); return; }
+  const rows = [
+    'Plate,Type,Passengers,Confidence,Status,Challan Reason,Time',
+    ...allPlates.map(p =>
+      `${p.plate},${p.vclass},${p.passengers||1},${p.conf}%,${p.is_threat?'BLACKLISTED':p.is_challan?'CHALLAN':'CLEAR'},${p.challan_reason||''},${fmtTime(p.ts)}`
+    )
+  ];
+  const a = document.createElement('a');
+  a.href     = URL.createObjectURL(new Blob([rows.join('\n')], { type:'text/csv' }));
+  a.download = `anpr_log_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ══════════════════════════════════════════════
+//  HOT RELOAD
+// ══════════════════════════════════════════════
+async function reloadBlacklist() {
+  try {
+    const r = await fetch(`${BACKEND}/reload_blacklist`, { method:'POST' });
+    const d = await r.json();
+    alert(`Blacklist reloaded: ${d.count} entries`);
+    checkBackend();
+  } catch(e) { alert('Backend not reachable.'); }
+}
+
+async function reloadChallan() {
+  try {
+    const r = await fetch(`${BACKEND}/reload_challan`, { method:'POST' });
+    const d = await r.json();
+    alert(`Challan list reloaded: ${d.count} entries`);
+    checkBackend();
+  } catch(e) { alert('Backend not reachable.'); }
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+filterPlates();
+renderChLog();
+</script>
+</body>
+</html>
