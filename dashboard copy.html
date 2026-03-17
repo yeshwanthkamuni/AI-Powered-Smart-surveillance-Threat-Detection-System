@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARIA | AI INTEGRATED ANALYTICS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ── Realistic Dark Claymorphism Design System ── */
+        :root {
+            --bg:         #0f172a;
+            --panel:      #1e293b;
+            --accent:     #6366f1;
+            --accent-red: #f87171;
+            --border:     rgba(255, 255, 255, 0.03);
+            --text-dim:   #94a3b8;
+            --text:       #f8fafc;
+            
+            /* Advanced Clay Shadows */
+            --clay-shd-outer: 
+                8px 8px 16px rgba(0, 0, 0, 0.4),
+                -4px -4px 10px rgba(255, 255, 255, 0.02);
+            
+            --clay-shd-inner: 
+                inset 4px 4px 8px rgba(255, 255, 255, 0.05),
+                inset -4px -4px 10px rgba(0, 0, 0, 0.3);
+
+            --clay-shd-accent:
+                inset 3px 3px 6px rgba(255, 255, 255, 0.2),
+                inset -3px -3px 8px rgba(0, 0, 0, 0.3);
+
+            --specular: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 50%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+
+        @keyframes pulse {
+            0%,100% { opacity: 1; transform: scale(1); }
+            50%      { opacity: 0.4; transform: scale(.7); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes floatUp {
+            0%,100% { transform: translateY(0); }
+            50%     { transform: translateY(-4px); }
+        }
+
+        body {
+            background: radial-gradient(circle at 10% 20%, #1e1b4b 0%, #0f172a 100%);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            display: flex;
+            height: 100vh;
+        }
+
+        /* ── Side Navigation ── */
+        nav {
+            width: 84px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 36px 0;
+            gap: 16px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 0 28px 28px 0;
+            box-shadow: 6px 0 20px rgba(0,0,0,0.4);
+            z-index: 100;
+        }
+
+        .nav-icon {
+            width: 48px; height: 48px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all .15s;
+            color: var(--text-dim);
+            font-size: 20px;
+            background: #1e293b;
+            box-shadow: var(--clay-shd-outer);
+            position: relative; overflow: hidden;
+        }
+        .nav-icon::before { content: ''; position: absolute; inset: 0; background: var(--specular); pointer-events: none; }
+
+        .nav-icon:hover {
+            transform: translateY(-2px);
+            box-shadow: 12px 12px 24px rgba(0,0,0,0.5);
+            color: var(--accent);
+        }
+
+        .nav-icon.active {
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            color: #fff;
+            box-shadow: var(--clay-shd-accent);
+            transform: translateY(-1px);
+        }
+
+        /* ── Main ── */
+        main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        header {
+            height: 72px;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 40px;
+            background: var(--panel);
+            border-radius: 0 0 28px 28px;
+            box-shadow: var(--clay-shd-outer);
+            flex-shrink: 0;
+            position: relative; overflow: hidden;
+        }
+        header::before { content: ''; position: absolute; inset: 0; background: var(--specular); pointer-events: none; }
+
+        .brand {
+            font-weight: 900; font-size: 26px; letter-spacing: -1px;
+            color: #f8fafc;
+            display: flex; align-items: center; gap: 14px;
+        }
+
+        .brand span {
+            font-weight: 500; color: var(--text-dim);
+            font-size: 11px; letter-spacing: 3px; margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        .status {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 11px; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #4ade80;
+            background: #064e3b;
+            border-radius: 20px; padding: 7px 16px;
+            box-shadow: var(--clay-shd-outer);
+            position: relative; overflow: hidden;
+        }
+        .status::before { content: ''; position: absolute; inset: 0; background: var(--specular); pointer-events: none; }
+
+        .status-dot {
+            width: 8px; height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        /* ── Content Grid ── */
+        .content {
+            flex: 1; padding: 32px 36px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 24px;
+            align-content: start;
+        }
+
+        .content::-webkit-scrollbar { width: 5px; }
+        .content::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+
+        /* ── Cards ── */
+        .card {
+            background: #1e293b;
+            border: none;
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: var(--clay-shd-outer);
+            transition: all .15s;
+            position: relative; overflow: hidden;
+        }
+        .card::before { content: ''; position: absolute; inset: 0; background: var(--specular); pointer-events: none; }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 12px 12px 28px rgba(0,0,0,0.5);
+        }
+
+        .stat-card {
+            grid-column: span 3;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+
+        .stat-label {
+            font-size: 11px; font-weight: 700;
+            color: var(--text-dim);
+            text-transform: uppercase; letter-spacing: 1.5px;
+        }
+
+        .stat-value {
+            font-size: 36px; font-weight: 800;
+            letter-spacing: -1.5px; color: #f8fafc;
+        }
+
+        /* ── Camera feed ── */
+        .feed-container {
+            grid-column: span 8;
+            aspect-ratio: 16/9;
+            background: #020617;
+            border-radius: 28px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: var(--clay-shd-outer);
+        }
+
+        #camera-frame { width: 100%; height: 100%; object-fit: cover; }
+
+        .hud-overlay {
+            position: absolute; inset: 0; padding: 18px;
+            pointer-events: none;
+            display: flex; flex-direction: column; justify-content: space-between;
+        }
+
+        .hud-top { display: flex; justify-content: space-between; }
+
+        .hud-label {
+            background: rgba(15, 23, 42, 0.85);
+            color: #f8fafc;
+            padding: 8px 16px;
+            border-radius: 14px;
+            font-size: 10px; font-weight: 800; letter-spacing: 1.5px;
+            box-shadow: var(--clay-shd-outer);
+            backdrop-filter: blur(8px);
+            position: relative; overflow: hidden;
+        }
+        .hud-label::before { content: ''; position: absolute; inset: 0; background: var(--specular); pointer-events: none; }
+
+        /* ── Event Logs ── */
+        .logs-container {
+            grid-column: span 4;
+            height: 100%;
+            display: flex; flex-direction: column;
+        }
+
+        .log-item {
+            padding: 14px 0;
+            border-bottom: 1.5px solid rgba(255,255,255,0.03);
+            display: flex; align-items: center; gap: 14px;
+        }
+
+        .log-icon {
+            width: 44px; height: 44px;
+            background: #0f172a;
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 19px;
+            box-shadow: inset 3px 3px 6px rgba(0,0,0,0.5);
+            flex-shrink: 0;
+        }
+
+        .log-info h4 { font-size: 13px; font-weight: 700; color: #f8fafc; margin-bottom: 2px; }
+        .log-info p  { font-size: 11px; color: var(--text-dim); }
+        .log-alert   { color: var(--accent-red); }
+
+        /* ── Charts ── */
+        .chart-container {
+            grid-column: span 6;
+            height: 280px;
+        }
+
+        /* ── View sections ── */
+        .view-section { display: none !important; }
+        .view-section.active {
+            display: grid !important;
+            animation: fadeIn .4s cubic-bezier(.16,1,.3,1);
+        }
+
+        /* ── Buttons ── */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            color: #fff; border: none;
+            padding: 12px 24px; border-radius: 16px;
+            font-size: 11px; font-weight: 800;
+            cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+            box-shadow: var(--clay-shd-accent);
+            transition: all .12s;
+            position: relative; overflow: hidden;
+        }
+        .btn-primary::before { content: ''; position: absolute; inset: 0; background: var(--specular); pointer-events: none; }
+        .btn-primary:hover  { transform: translateY(-2px); box-shadow: 12px 12px 24px rgba(0,0,0,0.5); }
+        .btn-primary:active { transform: translateY(2px);  box-shadow: 2px 2px 6px rgba(0,0,0,0.4); }
+
+        .btn-secondary {
+            background: #334155; color: #fff;
+            border: none;
+            padding: 12px 24px; border-radius: 16px;
+            font-size: 11px; font-weight: 700;
+            cursor: pointer;
+            box-shadow: var(--clay-shd-outer);
+            transition: all .12s;
+            position: relative; overflow: hidden;
+        }
+        .btn-secondary::before { content: ''; position: absolute; inset: 0; background: var(--specular); pointer-events: none; }
+        .btn-secondary:hover  { transform: translateY(-2px); box-shadow: 10px 10px 20px rgba(0,0,0,0.4); }
+        .btn-secondary:active { transform: translateY(2px);  box-shadow: 0 2px 0 rgba(0,0,0,0.4); }
+
+        /* ── Tables ── */
+        #vehicle-log-body tr { border-bottom: 1px solid rgba(255,255,255,0.05); }
+        #vehicle-log-body td { padding: 12px; color: var(--text-dim); font-size: 12px; }
+        #vehicle-log-body tr:hover td { color: var(--text); background: #0f172a; border-radius: 12px; }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 12px; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-icon active" onclick="switchView('overview')" title="Overview">⬢</div>
+        <div class="nav-icon" onclick="window.location.href = window.location.protocol === 'file:' ? 'anpr.html' : '/anpr';" title="ANPR Sentinel">🚗</div>
+        <div class="nav-icon" onclick="switchView('faces')" title="Face Recognition">👤</div>
+        <div class="nav-icon" onclick="const t = window.location.protocol === 'file:' ? 'visionsentinel.html' : '/sentinel'; window.location.href=t;" title="VisionSentinel" style="color: var(--accent); border: 1px solid var(--accent); box-shadow: 0 0 10px rgba(0, 122, 255, 0.2);">👁</div>
+        <div class="nav-icon" onclick="switchView('settings')" title="Settings">⚙</div>
+    </nav>
+
+    <main>
+        <header>
+            <div class="brand">ARIA <span id="view-title">INTEGRATED AI</span></div>
+            <div class="status">
+                <div class="status-dot"></div>
+                LIVE SYSTEM ACTIVE
+            </div>
+        </header>
+
+        <!-- Overview Section -->
+        <div id="overview-section" class="content view-section active">
+            <div class="card stat-card">
+                <div class="stat-label">Total Traffic</div>
+                <div class="stat-value" id="val-traffic">1,204</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">Safety Alerts</div>
+                <div class="stat-value" id="val-alerts" style="color: var(--accent-red)">03</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">Recognized</div>
+                <div class="stat-value" id="val-face">142</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">Uptime</div>
+                <div class="stat-value">99.9%</div>
+            </div>
+
+            <div class="feed-container">
+                <img id="camera-frame" src="" alt="Stream Loading...">
+                <div class="hud-overlay">
+                    <div class="hud-top">
+                        <div class="hud-label">CAM 01 // NORTH PORTAL</div>
+                        <div class="hud-label" style="color: var(--accent)">RESOLVE: 4K @ 60FPS</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card logs-container">
+                <h3 class="stat-label" style="margin-bottom: 20px;">Real-Time Matrix</h3>
+                <div id="event-logs">
+                    <div class="log-item">
+                        <div class="log-icon">🚗</div>
+                        <div class="log-info">
+                            <h4>System Initialized</h4>
+                            <p>All AI modules online</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card chart-container">
+                <canvas id="trafficChart"></canvas>
+            </div>
+            <div class="card chart-container">
+                <canvas id="classChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Vehicle Intelligence Section -->
+        <div id="vehicles-section" class="content view-section">
+            <h2 class="stat-label" style="grid-column: span 12; font-size: 20px; display: flex; justify-content: space-between; align-items: center;">
+                <span>Vehicle Intelligence Matrix</span>
+                <div style="display: flex; gap: 10px;">
+                    <input type="file" id="video-upload" style="display: none;" accept="video/*" onchange="handleVideoUpload(this)">
+                    <button class="btn-primary" onclick="document.getElementById('video-upload').click()">↑ Upload Video</button>
+                    <button class="btn-secondary" onclick="fetchVehicleStats()">↻ Refresh Stats</button>
+                </div>
+            </h2>
+
+            <!-- Stats Bar -->
+            <div class="card stat-card">
+                <div class="stat-label">Cars</div>
+                <div class="stat-value" id="v-count-car">0</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">Bikes</div>
+                <div class="stat-value" id="v-count-bike">0</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">Buses</div>
+                <div class="stat-value" id="v-count-bus">0</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">Trucks</div>
+                <div class="stat-value" id="v-count-truck">0</div>
+            </div>
+
+            <!-- Detailed Analysis Table -->
+            <div class="card" style="grid-column: span 8; height: 500px; display: flex; flex-direction: column;">
+                <h3 class="stat-label" style="margin-bottom: 20px;">Detection Registry</h3>
+                <div id="vehicle-registry" style="flex: 1; overflow-y: auto;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                        <thead>
+                            <tr style="text-align: left; color: var(--text-dim); border-bottom: 1px solid var(--border);">
+                                <th style="padding: 10px;">Timestamp</th>
+                                <th style="padding: 10px;">Type</th>
+                                <th style="padding: 10px;">ID</th>
+                                <th style="padding: 10px;">Conf</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vehicle-log-body">
+                            <!-- Logs go here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Visualization -->
+            <div class="card" style="grid-column: span 4; height: 500px;">
+                <h3 class="stat-label" style="margin-bottom: 20px;">Classification Mix</h3>
+                <div style="height: 400px;">
+                    <canvas id="vehicleClassChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Processing Overlay -->
+            <div id="processing-overlay" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 200; align-items: center; justify-content: center; flex-direction: column;">
+                <div class="status-dot" style="width: 20px; height: 20px; margin-bottom: 20px;"></div>
+                <h2 style="font-weight: 300;">ANALYZING NEURAL STREAM...</h2>
+                <p id="upload-status" style="color: var(--text-dim); margin-top: 10px; font-size: 12px; letter-spacing: 2px;">FILE UPLOADED • INFERENCE RUNNING</p>
+            </div>
+        </div>
+
+        <div id="faces-section" class="content view-section">
+            <h2 class="stat-label" style="grid-column: span 12; font-size: 20px;">Facial Recognition Matrix</h2>
+            <div class="card" style="grid-column: span 12;">
+                <p style="color: var(--text-dim)">Watchlist matches and identity verification logs.</p>
+            </div>
+        </div>
+
+        <div id="settings-section" class="content view-section">
+            <h2 class="stat-label" style="grid-column: span 12; font-size: 20px;">System Settings</h2>
+            <div class="card" style="grid-column: span 12;">
+                <p style="color: var(--text-dim)">Configure camera sources and AI confidence thresholds.</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // View Switching
+        function switchView(viewId) {
+            // Update Active Nav Icon
+            document.querySelectorAll('.nav-icon').forEach(icon => icon.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            // Hide all sections
+            document.querySelectorAll('.view-section').forEach(section => section.classList.remove('active'));
+
+            // Show target section
+            document.getElementById(`${viewId}-section`).classList.add('active');
+
+            // Update Header Title
+            const titles = {
+                'overview': 'INTEGRATED AI',
+                'vehicles': 'VEHICLE INTELLIGENCE',
+                'faces': 'FACIAL MATRIX',
+                'settings': 'SYSTEM CONTROL'
+            };
+            document.getElementById('view-title').innerText = titles[viewId];
+        }
+
+        // WebSocket Connection
+        const ws = new WebSocket(`ws://${window.location.host}/api/events/ws`);
+        const frameImg = document.getElementById('camera-frame');
+        const logContainer = document.getElementById('event-logs');
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            
+            // Update Stream
+            if (data.frame) {
+                frameImg.src = 'data:image/jpeg;base64,' + data.frame;
+            }
+
+            // Update Logs if new detections
+            if (data.detections && data.detections.length > 0) {
+                const latest = data.detections[0];
+                const item = document.createElement('div');
+                item.className = 'log-item';
+                const icon = latest.class_name === 'person' ? '👤' : '🚗';
+                item.innerHTML = `
+                    <div class="log-icon">${icon}</div>
+                    <div class="log-info">
+                        <h4>${latest.class_name.toUpperCase()} Identified</h4>
+                        <p>ID #${latest.track_id} • Conf: ${(latest.confidence * 100).toFixed(1)}%</p>
+                    </div>
+                `;
+                logContainer.prepend(item);
+                if (logContainer.children.length > 6) logContainer.lastChild.remove();
+            }
+        };
+
+        // Charts
+        const ctxTraffic = document.getElementById('trafficChart').getContext('2d');
+        new Chart(ctxTraffic, {
+            type: 'line',
+            data: {
+                labels: ['10s', '8s', '6s', '4s', '2s', '0s'],
+                datasets: [{
+                    label: 'Traffic Flow',
+                    data: [12, 19, 3, 5, 2, 3],
+                    borderColor: '#007AFF',
+                    tension: 0.4,
+                    fill: true,
+                    backgroundColor: 'rgba(0, 122, 255, 0.1)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { display: false }, x: { grid: { display: false } } }
+            }
+        });
+
+        const ctxClass = document.getElementById('classChart').getContext('2d');
+        new Chart(ctxClass, {
+            type: 'doughnut',
+            data: {
+                labels: ['Person', 'Vehicle', 'Other'],
+                datasets: [{
+                    data: [300, 50, 100],
+                    backgroundColor: ['#007AFF', '#FF3B30', '#333'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { color: 'white' } } }
+            }
+        });
+        // Vehicle Intelligence Scripts
+        async function fetchVehicleStats() {
+            try {
+                const res = await fetch('/api/vehicles/stats');
+                const data = await res.json();
+                
+                document.getElementById('v-count-car').innerText = data.classification.car || 0;
+                document.getElementById('v-count-bike').innerText = (data.classification.motorcycle || 0) + (data.classification.bicycle || 0);
+                document.getElementById('v-count-bus').innerText = data.classification.bus || 0;
+                document.getElementById('v-count-truck').innerText = data.classification.truck || 0;
+
+                updateVehicleChart(data.classification);
+                
+                const logRes = await fetch('/api/vehicles/logs');
+                const logs = await logRes.json();
+                const logBody = document.getElementById('vehicle-log-body');
+                logBody.innerHTML = '';
+                logs.forEach(log => {
+                    const row = `<tr>
+                        <td>${new Date(log.timestamp).toLocaleTimeString()}</td>
+                        <td style="text-transform: uppercase; color: var(--accent)">${log.vehicle_type}</td>
+                        <td>#${log.track_id}</td>
+                        <td>${(log.confidence * 100).toFixed(0)}%</td>
+                    </tr>`;
+                    logBody.innerHTML += row;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        let vehicleChartInstance = null;
+        function updateVehicleChart(classification) {
+            const ctx = document.getElementById('vehicleClassChart').getContext('2d');
+            const data = {
+                labels: Object.keys(classification).map(k => k.toUpperCase()),
+                datasets: [{
+                    data: Object.values(classification),
+                    backgroundColor: ['#007AFF', '#FF3B30', '#00FF88', '#FFCC00', '#AF52DE'],
+                    borderWidth: 0
+                }]
+            };
+
+            if (vehicleChartInstance) {
+                vehicleChartInstance.data = data;
+                vehicleChartInstance.update();
+            } else {
+                vehicleChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: data,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { color: 'white', font: { size: 10 } } } }
+                    }
+                });
+            }
+        }
+
+        async function handleVideoUpload(input) {
+            if (!input.files || !input.files[0]) return;
+            
+            const overlay = document.getElementById('processing-overlay');
+            overlay.style.display = 'flex';
+            
+            const formData = new FormData();
+            formData.append('file', input.files[0]);
+            
+            try {
+                const res = await fetch('/api/media/analyze/video', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await res.json();
+                
+                if (result.status === 'processing') {
+                    document.getElementById('upload-status').innerText = 'INFERENCE RUNNING... CHECKING RESULTS';
+                    setTimeout(() => {
+                        overlay.style.display = 'none';
+                        fetchVehicleStats();
+                    }, 5000);
+                }
+            } catch (e) {
+                overlay.style.display = 'none';
+            }
+        }
+
+        fetchVehicleStats();
+        setInterval(fetchVehicleStats, 10000);
+    </script>
+</body>
+</html>

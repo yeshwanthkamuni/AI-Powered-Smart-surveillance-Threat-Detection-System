@@ -1,0 +1,73 @@
+"use client";
+import React from "react";
+import { 
+  LayoutDashboard, 
+  Car, 
+  ScanLine, 
+  User, 
+  Users, 
+  Settings,
+  LogOut,
+  Activity
+} from "lucide-react";
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+const navItems = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "vehicles", label: "Vehicle Analytics", icon: Car },
+  { id: "anpr", label: "ANPR Logs", icon: ScanLine },
+  { id: "faces", label: "Face Recognition", icon: User },
+  { id: "people", label: "People Search", icon: Users },
+];
+
+export default function Sidebar({ activeView, setActiveView }: { activeView: string, setActiveView: (v: string) => void }) {
+  return (
+    <aside className="w-20 lg:w-64 h-full border-r border-white/5 bg-black/80 backdrop-blur-xl flex flex-col items-center lg:items-start py-8 transition-all">
+      <div className="px-6 mb-12 flex items-center space-x-3">
+        <div className="w-10 h-10 bg-accent-blue rounded-lg flex items-center justify-center neon-border">
+          <Activity className="text-white w-6 h-6" />
+        </div>
+        <span className="hidden lg:block text-2xl font-black tracking-tighter italic">ARIA</span>
+      </div>
+
+      <nav className="flex-1 w-full px-3 space-y-2">
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            onClick={() => setActiveView(item.id)}
+            className={cn(
+              "w-full flex items-center px-4 py-3 rounded-xl transition-all duration-300 group",
+              activeView === item.id 
+                ? "bg-white/10 text-white neon-border" 
+                : "text-white/40 hover:text-white hover:bg-white/5"
+            )}
+          >
+            <item.icon className={cn(
+              "w-6 h-6 transition-transform duration-300 group-hover:scale-110",
+              activeView === item.id ? "text-accent-blue" : ""
+            )} />
+            <span className="hidden lg:block ml-4 text-sm font-medium tracking-wide uppercase">
+              {item.label}
+            </span>
+          </button>
+        ))}
+      </nav>
+
+      <div className="px-3 w-full space-y-2">
+        <button className="w-full flex items-center px-4 py-3 rounded-xl text-white/40 hover:text-white hover:bg-white/5 transition-all">
+          <Settings className="w-6 h-6" />
+          <span className="hidden lg:block ml-4 text-sm font-medium tracking-wide uppercase">Settings</span>
+        </button>
+        <button className="w-full flex items-center px-4 py-3 rounded-xl text-red-500/60 hover:text-red-500 hover:bg-red-500/5 transition-all">
+          <LogOut className="w-6 h-6" />
+          <span className="hidden lg:block ml-4 text-sm font-medium tracking-wide uppercase">Logout</span>
+        </button>
+      </div>
+    </aside>
+  );
+}

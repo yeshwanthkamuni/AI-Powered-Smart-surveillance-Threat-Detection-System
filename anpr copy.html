@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANPR Sentinel — AI Vehicle Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:       #0f172a;
+  --bg2:      #1e293b;
+  --bg3:      #334155;
+  --surface:  #1e293b;
+  --surface2: #475569;
+  --border:   rgba(255, 255, 255, 0.03);
+  --accent:   #6366f1;
+  --accent2:  #a855f7;
+  --cyan:     #22d3ee;
+  --green:    #4ade80;
+  --amber:    #fbbf24;
+  --red:      #f87171;
+  --pink:     #f472b6;
+  --text:     #f8fafc;
+  --text2:    #cbd5e1;
+  --text3:    #94a3b8;
+  
+  --clay-shd-outer: 
+    8px 8px 16px rgba(0, 0, 0, 0.4),
+    -4px -4px 10px rgba(255, 255, 255, 0.02);
+  
+  --clay-shd-inner: 
+    inset 4px 4px 8px rgba(255, 255, 255, 0.05),
+    inset -4px -4px 10px rgba(0, 0, 0, 0.3);
+
+  --clay-shd-accent:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.2),
+    inset -3px -3px 8px rgba(0, 0, 0, 0.3);
+
+  --specular: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 50%);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; outline:none; }
+html,body{height:100%;overflow:hidden}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:row}
+
+/* ── Side Navigation ── */
+nav {
+  width: 84px; display: flex; flex-direction: column; align-items: center; padding: 36px 0; gap: 16px;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); border-radius: 0 28px 28px 0;
+  box-shadow: 6px 0 20px rgba(0,0,0,0.4); z-index: 100; flex-shrink: 0;
+}
+
+.nav-icon {
+  width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 16px;
+  cursor: pointer; transition: all .15s; color: var(--text3); font-size: 20px; background: #1e293b;
+  box-shadow: var(--clay-shd-outer); position: relative; overflow: hidden;
+}
+.nav-icon::before { content: ''; position: absolute; inset: 0; background: var(--specular); pointer-events: none; }
+.nav-icon:hover { transform: translateY(-2px); box-shadow: 12px 12px 24px rgba(0,0,0,0.5); color: var(--accent); }
+.nav-icon.active { background: linear-gradient(135deg, var(--accent), #a855f7); color: #fff; box-shadow: var(--clay-shd-accent); transform: translateY(-1px); }
+
+main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+
+/* ── Header ── */
+.header {
+  background: var(--bg2); border: none; border-radius: 0 0 28px 28px; box-shadow: var(--clay-shd-outer);
+  height: 68px; padding: 14px 28px; position: relative; overflow: hidden; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.header::before { content: ''; position: absolute; inset: 0; background: var(--specular); pointer-events: none; }
+
+.logo { display: flex; align-items: center; gap: 14px; }
+.logo-icon {
+  width: 34px; height: 34px; background: linear-gradient(135deg, var(--accent), var(--cyan));
+  border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 17px;
+  box-shadow: 0 5px 0 rgba(0,0,0,0.3), 0 10px 20px rgba(99,120,255,0.2);
+}
+.logo-name { font-size: 14px; font-weight: 700; color: #f8fafc; letter-spacing: .07em; text-transform: uppercase; }
+.logo-ver { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #94a3b8; letter-spacing: .12em; text-transform: uppercase; margin-top: 1px; }
+
+.hdr-right { display: flex; align-items: center; gap: 16px; }
+.pill { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 4px 11px; border-radius: 20px; display: flex; align-items: center; gap: 6px; letter-spacing: .05em; box-shadow: var(--clay-shd-outer); }
+.pill-live { background: #064e3b; color: #4ade80; font-weight: 700; }
+.pill-anpr { background: #4c1d95; color: #c084fc; font-weight: 700; }
+
+/* ── Content Grid ── */
+.content { display: grid; grid-template-columns: 260px 1fr 310px; flex: 1; min-height: 0; overflow: hidden; }
+
+/* Sidebar */
+.sidebar {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); border-right: 1.5px solid var(--border);
+  display: flex; flex-direction: column; overflow-y: auto; padding: 20px;
+}
+.sblock { margin-bottom: 24px; }
+.slabel { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text3); letter-spacing: .2em; text-transform: uppercase; margin-bottom: 12px; }
+
+/* Card */
+.card {
+  background: #1e293b; border-radius: 20px; padding: 18px; box-shadow: var(--clay-shd-outer);
+  position: relative; overflow: hidden; margin-bottom: 16px;
+}
+.card::before { content: ''; position: absolute; inset: 0; background: var(--specular); pointer-events: none; }
+
+/* Center */
+.center { background: #0f172a; display: flex; flex-direction: column; min-width: 0; border-right: 1.5px solid var(--border); }
+.canvas-wrap { flex: 1; position: relative; background: #020617; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#plateCanvas { max-width: 100%; max-height: 100%; display: block; }
+
+/* Logs Panel */
+.logs-panel { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); display: flex; flex-direction: column; overflow: hidden; }
+.logs-header { padding: 20px; border-bottom: 1.5px solid var(--border); }
+.log-list { flex: 1; overflow-y: auto; padding: 10px 20px; }
+.log-entry {
+  background: var(--bg); border-radius: 16px; padding: 12px; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 12px; border: 1px solid var(--border);
+  transition: all .2s; cursor: pointer;
+}
+.log-entry:hover { transform: translateX(-4px); border-color: var(--accent); }
+.plate-thumb { width: 60px; height: 30px; background: #000; border-radius: 4px; overflow: hidden; background-size: cover; background-position: center; border: 1px solid #334155; }
+.plate-num { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: #fff; }
+.plate-meta { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+/* UI Elements */
+.badge { padding: 2px 8px; border-radius: 8px; font-size: 8px; font-weight: 700; text-transform: uppercase; }
+.badge-match { background: #991b1b; color: #f87171; border: 1px solid #7f1d1d; }
+.badge-clean { background: #064e3b; color: #4ade80; border: 1px solid #065f46; }
+
+.search-box {
+  width: 100%; background: #0f172a; border: none; border-radius: 14px; padding: 10px 14px;
+  color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5); margin-bottom: 15px;
+}
+
+/* Initial Selector Overlay */
+.selector-overlay {
+  position: absolute; inset: 0; background: rgba(15,23,42,0.9);
+  display: flex; align-items: center; justify-content: center; z-index: 150;
+  backdrop-filter: blur(15px); transition: all .4s;
+}
+.sel-card {
+  text-align: center; max-width: 500px;
+}
+.sel-title { font-size: 24px; font-weight: 800; margin-bottom: 24px; letter-spacing: -0.5px; }
+.sel-btns { display: flex; gap: 20px; justify-content: center; }
+.sel-btn {
+  width: 140px; height: 140px; border-radius: 28px; background: var(--bg2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; cursor: pointer; transition: all .2s; box-shadow: var(--clay-shd-outer);
+  border: 1px solid var(--border);
+}
+.sel-btn:hover { transform: translateY(-5px); background: var(--bg3); border-color: var(--accent); }
+.sel-btn i { font-size: 32px; }
+.sel-btn label { font-size: 11px; font-weight: 700; color: var(--text2); letter-spacing: 1px; }
+
+/* Threat Indicators */
+.threat-badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 800;
+  padding: 8px 16px; border-radius: 12px; display: none; margin-top: 10px;
+  animation: fadeIn 0.3s;
+}
+.threat-high { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid var(--red); box-shadow: 0 0 20px rgba(248,113,113,0.2); }
+.threat-none { background: rgba(74,222,128,0.1); color: var(--green); border: 1px solid var(--green); }
+
+/* Hide containers initially */
+.sidebar, .logs-panel, .vid-overlay { opacity: 0; pointer-events: none; transition: opacity .5s; }
+.active-state .sidebar, .active-state .logs-panel, .active-state .vid-overlay { opacity: 1; pointer-events: auto; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-icon" onclick="window.location.href = window.location.protocol === 'file:' ? 'dashboard.html' : '/';" title="Overview">⬢</div>
+  <div class="nav-icon active" title="ANPR Sentinel">🚗</div>
+  <div class="nav-icon" onclick="window.location.href = window.location.protocol === 'file:' ? 'dashboard.html' : '/';" title="Face Recognition">👤</div>
+  <div class="nav-icon" onclick="window.location.href = window.location.protocol === 'file:' ? 'visionsentinel.html' : '/sentinel';" title="VisionSentinel">👁</div>
+  <div class="nav-icon" onclick="window.location.href = window.location.protocol === 'file:' ? 'dashboard.html' : '/';" title="Settings">⚙</div>
+</nav>
+
+<main id="appBody">
+  <div class="selector-overlay" id="startSelector">
+    <div class="sel-card">
+      <h2 class="sel-title">Initialize Detection Stream</h2>
+      <div class="sel-btns">
+        <div class="sel-btn" onclick="initSource('live')">
+          <i>📡</i>
+          <label>LIVE CAMERA</label>
+        </div>
+        <div class="sel-btn" onclick="document.getElementById('fileInp').click()">
+          <i>📁</i>
+          <label>UPLOAD MEDIA</label>
+          <input type="file" id="fileInp" style="display:none" accept="image/*,video/*" onchange="initSource('upload', this)">
+        </div>
+      </div>
+      <p style="color:var(--text3); font-size:11px; margin-top:30px; letter-spacing:1px">SELECT SOURCE TO BEGIN ANALYSIS</p>
+    </div>
+  </div>
+
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🆔</div>
+      <div>
+        <div class="logo-name">ANPR Sentinel</div>
+        <div class="logo-ver">Vehicle Intelligence v2.1</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="pill pill-anpr" id="ocrStatus">OCR ENGINE standby</div>
+      <div class="pill pill-live"><div class="pdot"></div>System Online</div>
+      <div id="clock" style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text3)">00:00:00</div>
+    </div>
+  </header>
+
+  <div class="content">
+    <div class="sidebar">
+      <div class="sblock">
+        <div class="slabel">Enforcement Filters</div>
+        <input type="text" class="search-box" placeholder="Search Plate Number..." id="plateSearch" oninput="filterPlates()">
+        <div style="display:flex; flex-direction:column; gap:10px">
+          <label style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text2); cursor:pointer">
+            <input type="checkbox" id="chkWatchlist" onchange="filterPlates()"> Watchlist Only
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text2); cursor:pointer">
+            <input type="checkbox" id="chkHighConf" onchange="filterPlates()"> High Confidence (≥90%)
+          </label>
+        </div>
+      </div>
+
+      <div class="sblock">
+        <div class="slabel">System Stats</div>
+        <div class="card">
+          <div style="font-size:10px; color:var(--text3)">Plates Today</div>
+          <div style="font-size:24px; font-weight:700; margin:4px 0" id="stat-total">0</div>
+          <div style="font-size:9px; color:var(--green)">Waiting for input...</div>
+        </div>
+        <div class="card" id="threatCard" style="border: 1px solid var(--border)">
+          <div style="font-size:10px; color:var(--text3)">Flags Detected</div>
+          <div style="font-size:24px; font-weight:700; margin:4px 0" id="stat-flags">0</div>
+          <div class="threat-badge threat-high" id="t-high">⚠️ THREAT DETECTED</div>
+          <div class="threat-badge threat-none" id="t-none">✓ CLEAR VEHICLE</div>
+        </div>
+        <button class="btn-analyze" style="margin-top:20px; background:linear-gradient(135deg, #1e293b, #0f172a); box-shadow:var(--clay-shd-outer)" onclick="location.reload()">
+          🔄 RESET STREAM
+        </button>
+      </div>
+    </div>
+
+    <div class="center">
+      <div class="canvas-wrap">
+        <video id="webcamVideo" autoplay playsinline style="display:none"></video>
+        <canvas id="plateCanvas"></canvas>
+        <div class="vid-overlay" style="position:absolute; top:20px; left:20px; display:flex; flex-direction:column; gap:8px">
+          <div style="background:rgba(15,23,42,0.85); backdrop-filter:blur(10px); padding:8px 16px; border-radius:14px; font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--cyan); box-shadow:var(--clay-shd-outer); border: 1px solid var(--border)">
+            SOURCE: <span id="sourceLabel">NONE</span>
+          </div>
+          <div style="background:rgba(248,113,113,0.1); backdrop-filter:blur(8px); padding:6px 12px; border-radius:10px; font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--red); border: 1px solid rgba(248,113,113,0.3); display:none" id="watchlistAlert">
+            ⚠️ ALERT: WATCHLIST MATCH DETECTED
+          </div>
+        </div>
+        <!-- Processing Loader -->
+        <div id="loader" style="position:absolute; inset:0; background:rgba(15,23,42,0.8); display:none; flex-direction:column; align-items:center; justify-content:center; z-index:10">
+          <div style="width:40px; height:40px; border:4px solid var(--bg3); border-top-color:var(--accent); border-radius:50%; animation: spin 1s linear infinite"></div>
+          <p style="font-family:'JetBrains Mono',monospace; font-size:11px; margin-top:20px; letter-spacing:2px">PROCESSING...</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="logs-panel">
+      <div class="logs-header" style="display:flex; justify-content:space-between; align-items:center">
+        <div class="slabel" style="margin-bottom:0">Detection Registry</div>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--text3)" id="logCount">0 records</div>
+      </div>
+      <div class="log-list" id="plateLog">
+        <!-- Logs populated via JS -->
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── STATE ──
+const API_BASE_URL = window.location.origin === 'null' || window.location.protocol === 'file:' 
+  ? 'http://127.0.0.1:8000' 
+  : window.location.origin;
+
+const canvas = document.getElementById('plateCanvas');
+const video = document.getElementById('webcamVideo');
+const ctx = canvas.getContext('2d');
+let allPlates = [];
+let filteredPlates = [];
+let isLive = false;
+let currentDetections = [];
+
+// Selection Logic
+async function initSource(type, input) {
+  const overlay = document.getElementById('startSelector');
+  const body = document.getElementById('appBody');
+  const lbl = document.getElementById('sourceLabel');
+  
+  if(type === 'live') {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: 1280, height: 720 } });
+      video.srcObject = stream;
+      isLive = true;
+      lbl.textContent = 'WEBCAM · LIVE_FEED';
+      startLiveInference();
+    } catch (e) {
+      alert("Webcam access denied. Please check permissions.");
+      return;
+    }
+  } else {
+    lbl.textContent = input.files[0].name.toUpperCase();
+    handleUpload(input.files[0]);
+  }
+
+  overlay.style.opacity = '0';
+  setTimeout(() => {
+    overlay.style.display = 'none';
+    body.classList.add('active-state');
+    renderLoop();
+  }, 400);
+}
+
+async function startLiveInference() {
+  while(isLive) {
+    if (video.videoWidth > 0) {
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = video.videoWidth;
+      tempCanvas.height = video.videoHeight;
+      const tempCtx = tempCanvas.getContext('2d');
+      tempCtx.drawImage(video, 0, 0);
+      
+      const blob = await new Promise(r => tempCanvas.toBlob(r, 'image/jpeg', 0.8));
+      if(blob) {
+        await runInference(blob);
+      }
+    }
+    await new Promise(r => setTimeout(r, 600)); // Sample every 600ms
+  }
+}
+
+async function handleUpload(file) {
+  const loader = document.getElementById('loader');
+  loader.style.display = 'flex';
+  
+  if (file.type.startsWith('video/')) {
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/anpr/upload/video`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if(data.results) processResults(data.results);
+    } catch(e) { console.error(e); }
+  } else {
+    await runInference(file);
+  }
+  
+  loader.style.display = 'none';
+}
+
+async function runInference(blobOrFile) {
+  const formData = new FormData();
+  formData.append('file', blobOrFile);
+  const statusPill = document.getElementById('ocrStatus');
+  
+  statusPill.textContent = "OCR ENGINE processing...";
+  statusPill.style.background = "rgba(34, 211, 238, 0.2)";
+  
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/anpr/upload/image`, { method: 'POST', body: formData });
+    const data = await res.json();
+    if (data.results) {
+      currentDetections = data.results;
+      processResults(data.results);
+    }
+  } catch (e) { console.error(e); }
+  
+  statusPill.textContent = "OCR ENGINE active";
+  statusPill.style.background = "rgba(15, 23, 42, 0.45)";
+}
+
+function processResults(results) {
+  results.forEach(r => {
+    const formatted = {
+      plate_number: r.plate,
+      timestamp: new Date().toISOString(),
+      is_flagged: r.is_threat
+    };
+    
+    if(!allPlates.some(p => p.plate_number === formatted.plate_number)) {
+      allPlates.unshift(formatted);
+      if(formatted.is_flagged) playSiren();
+    }
+  });
+  
+  if(allPlates.length > 50) allPlates.length = 50;
+  filterPlates();
+}
+
+function playSiren() {
+  const audio = new Audio('https://www.soundjay.com/buttons/sounds/beep-01a.mp3'); 
+  audio.play().catch(e => {});
+}
+
+function renderLoop() {
+  const w = canvas.width = canvas.parentElement.clientWidth;
+  const h = canvas.height = canvas.parentElement.clientHeight;
+  ctx.clearRect(0,0,w,h);
+  
+  if(isLive && video.readyState >= 2) {
+    ctx.drawImage(video, 0, 0, w, h);
+  } else {
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(0,0,w,h);
+  }
+  
+  currentDetections.forEach(d => {
+    const [bx1, by1, bx2, by2] = d.bbox;
+    const vW = isLive ? video.videoWidth : 1280;
+    const vH = isLive ? video.videoHeight : 720;
+    
+    const scalex = w / vW; 
+    const scaley = h / vH;
+    
+    const x = bx1 * scalex;
+    const y = by1 * scaley;
+    const bw = (bx2 - bx1) * scalex;
+    const bh = (by2 - by1) * scaley;
+
+    ctx.strokeStyle = d.is_threat ? '#f87171' : '#4ade80';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, bw, bh);
+    
+    ctx.fillStyle = d.is_threat ? '#f87171' : '#4ade80';
+    ctx.font = 'bold 14px JetBrains Mono';
+    ctx.fillText(`${d.plate}`, x, y - 10);
+    ctx.fillText(`${d.is_threat ? '⚠️ THREAT' : '✓ CLEAR'}`, x, y + bh + 20);
+  });
+
+  requestAnimationFrame(renderLoop);
+}
+
+function filterPlates() {
+  const query = document.getElementById('plateSearch').value.toUpperCase();
+  const wlOnly = document.getElementById('chkWatchlist').checked;
+  
+  filteredPlates = allPlates.filter(p => {
+    const matchSearch = p.plate_number.toUpperCase().includes(query);
+    const matchWl = !wlOnly || p.is_flagged;
+    return matchSearch && matchWl;
+  });
+  
+  renderLogs(filteredPlates);
+  document.getElementById('logCount').textContent = `${filteredPlates.length} records`;
+  
+  const alertBox = document.getElementById('watchlistAlert');
+  alertBox.style.display = currentDetections.some(d => d.is_threat) ? 'block' : 'none';
+  
+  document.getElementById('stat-total').textContent = allPlates.length;
+  document.getElementById('stat-flags').textContent = allPlates.filter(p => p.is_flagged).length;
+}
+
+function renderLogs(data) {
+  const container = document.getElementById('plateLog');
+  container.innerHTML = data.map(p => `
+    <div class="log-entry" onclick="highlightPlate('${p.plate_number}')">
+      <div class="plate-thumb" style="display:flex; align-items:center; justify-content:center; color:#334155; font-size:20px; background: #0f172a; border-radius: 8px">🚗</div>
+      <div style="flex:1">
+        <div class="plate-num">${p.plate_number}</div>
+        <div class="plate-meta">${new Date(p.timestamp).toLocaleTimeString()}</div>
+      </div>
+      ${p.is_flagged ? '<div class="badge badge-match">THREAT</div>' : '<div class="badge badge-clean">CLEAR</div>'}
+    </div>
+  `).join('');
+}
+
+function highlightPlate(num) {
+  document.getElementById('plateSearch').value = num;
+  filterPlates();
+}
+
+async function checkBackend() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/health`);
+    const data = await res.json();
+    if(data.status === 'healthy') {
+      console.log("Backend Connection Verified");
+    }
+  } catch (e) {
+    console.warn("Backend not reachable at", API_BASE_URL);
+  }
+}
+
+window.onload = () => {
+  updateClock();
+  checkBackend();
+};
+</script>
+</body>
+</html>
