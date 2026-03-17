@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VehicleAI - Analytics Platform</title>
+    <!-- Use a modern mono/sans font mix like Fira Code or jetbrains -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #0f111a;
+            --bg-panel: #141722;
+            --border-muted: #2d3142;
+            --border-highlight: #0ea5e9;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            --neon-blue: #0ea5e9;
+            --neon-green: #10b981;
+            --neon-yellow: #f59e0b;
+            --neon-red: #ef4444;
+            --neon-purple: #8b5cf6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            padding: 1.5rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            overflow-x: hidden;
+        }
+
+        /* --- Header Top Bar --- */
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-muted);
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        .brand {
+            font-family: 'Inter', sans-serif;
+            font-weight: 800;
+            font-size: 1.25rem;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .brand span {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .status-indicators {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            font-size: 0.8rem;
+        }
+        
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--neon-green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--neon-green);
+        }
+
+        .badge-outline {
+            border: 1px solid currentColor;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+        .badge-outline.yellow { color: var(--neon-yellow); }
+        .badge-outline.blue { color: var(--neon-blue); }
+
+        /* --- Input Sources Row --- */
+        .sources-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .source-card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-muted);
+            border-radius: 8px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .source-card:hover {
+            border-color: var(--border-highlight);
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.1);
+        }
+
+        /* Make the file input fill the whole card but remain invisible */
+        .invisible-file-input {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            width: 100%; height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .icon-box {
+            width: 50px;
+            height: 40px;
+            background: #cbd5e1;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #0f111a;
+            font-size: 1.5rem;
+        }
+        .icon-box.folder { background: #fcd34d; border-radius: 2px 8px 2px 2px; }
+
+        .source-text h2 {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.1rem;
+            margin-bottom: 0.25rem;
+        }
+        .text-cyan { color: #22d3ee; }
+        .text-rose { color: #fda4af; }
+        
+        .source-text p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* --- Main Content Grid --- */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        /* --- Video Section (Left) --- */
+        .video-panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-muted);
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .video-container {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #000;
+            position: relative;
+            border: 2px solid var(--neon-red); /* Match screenshot neon border */
+        }
+
+        .video-stream {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .controls-bar {
+            padding: 1rem;
+            display: flex;
+            gap: 1rem;
+            background: var(--bg-base);
+        }
+
+        .btn {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-muted);
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+        }
+        .btn:hover { background: rgba(255,255,255,0.05); border-color: var(--text-muted); }
+
+        /* --- Stats Sidebar (Right) --- */
+        .stats-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .stat-card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-muted);
+            border-radius: 8px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .val-blue { color: var(--neon-blue); }
+        .val-green { color: var(--neon-green); }
+        .val-yellow { color: var(--neon-yellow); }
+        .val-red { color: var(--neon-red); }
+
+        /* Vehicle Breakdown */
+        .breakdown-panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-muted);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .breakdown-row {
+            margin-top: 1rem;
+        }
+        .bd-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            margin-bottom: 0.25rem;
+        }
+        .bd-bar-bg {
+            width: 100%;
+            height: 4px;
+            background: var(--border-muted);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .bd-bar {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+        
+        .c-car { color: var(--neon-blue); }
+        .bg-car { background-color: var(--neon-blue); }
+        .c-bus { color: var(--neon-green); }
+        .bg-bus { background-color: var(--neon-green); }
+        .c-truck { color: var(--neon-yellow); }
+        .bg-truck { background-color: var(--neon-yellow); }
+        .c-moto { color: #f97316; }
+        .bg-moto { background-color: #f97316; }
+        .c-bike { color: var(--neon-purple); }
+        .bg-bike { background-color: var(--neon-purple); }
+
+        /* --- Live Detections Log --- */
+        .detections-panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-muted);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .log-table {
+            width: 100%;
+            margin-top: 1rem;
+            border-collapse: collapse;
+        }
+        
+        .log-table tr {
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .log-table td {
+            padding: 0.75rem 0;
+            font-size: 0.85rem;
+        }
+
+        .tag {
+            border: 1px solid currentColor;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            display: inline-block;
+        }
+        .plate-box {
+            background: #1e293b;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            border: 1px solid var(--border-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .text-right { text-align: right; }
+        .text-muted { color: var(--text-muted); }
+
+        /* --- Watchlist Areas --- */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .wl-alerts, .wl-manage {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-muted);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .alert-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-bottom: 0.75rem;
+        }
+        
+        .wl-input-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .wl-input-group input {
+            flex: 1;
+            background: #1e293b;
+            border: 1px solid var(--border-muted);
+            color: white;
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-family: inherit;
+        }
+
+        .plate-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .chip {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid var(--border-muted);
+            padding: 0.4rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .chip-del {
+            color: var(--neon-red);
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- TOP NAVIGATION -->
+    <header class="top-nav">
+        <div class="brand">
+            VehicleAI <span>— Analytics Platform</span>
+        </div>
+        <div class="status-indicators">
+            <div class="pulse-dot"></div>
+            <div class="badge-outline yellow">PROCESSING</div>
+            <div class="badge-outline blue">CAM-01</div>
+            <div id="clock" class="text-muted">00:00:00</div>
+        </div>
+    </header>
+
+    <!-- INPUT SOURCES -->
+    <div class="sources-row">
+        <!-- Recorded Video Form Wrapper -->
+        <form action="/upload" method="POST" enctype="multipart/form-data" id="uploadForm">
+            <div class="source-card" style="border-color: var(--border-highlight);">
+                <input type="file" name="file" accept="video/*" class="invisible-file-input" onchange="document.getElementById('uploadForm').submit();">
+                <div class="icon-box folder">📁</div>
+                <div class="source-text">
+                    <h2 class="text-cyan">Recorded Video</h2>
+                    <p>Upload MP4 / AVI / MOV</p>
+                </div>
+            </div>
+        </form>
+
+        <a href="/video_feed/live" style="text-decoration: none; color: inherit;">
+            <div class="source-card">
+                <div class="icon-box">📷</div>
+                <div class="source-text">
+                    <h2 class="text-rose">Live Camera</h2>
+                    <p>Webcam / USB camera</p>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <div class="main-grid">
+        
+        <!-- Viewport -->
+        <div class="video-panel">
+            <div class="panel-header">
+                Recorded Video Analysis
+                <div class="badge-outline blue" style="font-size:0.7rem; border-radius:12px;">● PROCESSING</div>
+            </div>
+            <div class="video-container">
+                {% if video_source %}
+                    <img src="{{ url_for('video_feed', source=video_source) }}" class="video-stream" alt="AI Video Stream">
+                {% else %}
+                    <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color: var(--text-muted);">
+                        Select Live Cam or Upload a File to begin
+                    </div>
+                {% endif %}
+            </div>
+            <div class="controls-bar">
+                <a href="/" class="btn">⏹ Stop</a>
+                <a href="/" class="btn">↻ Reset</a>
+            </div>
+        </div>
+
+        <!-- Right Stats Column -->
+        <div class="stats-sidebar">
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-value val-blue" id="stat-veh">0</div>
+                    <div class="stat-label">Vehicles</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value val-green" id="stat-pax">0</div>
+                    <div class="stat-label">Passengers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value val-yellow" id="stat-plates">0</div>
+                    <div class="stat-label">Plates Read</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value val-red" id="stat-alerts">0</div>
+                    <div class="stat-label">Alerts</div>
+                </div>
+            </div>
+
+            <!-- Breakdown -->
+            <div class="breakdown-panel">
+                <div style="font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight:600; margin-bottom: 1rem;">Vehicle Breakdown</div>
+                
+                <div class="breakdown-row">
+                    <div class="bd-header c-car"><span>car</span><span id="bd-car">0</span></div>
+                    <div class="bd-bar-bg"><div class="bd-bar bg-car" id="bd-bar-car" style="width: 0%"></div></div>
+                </div>
+                <div class="breakdown-row">
+                    <div class="bd-header c-bus"><span>bus</span><span id="bd-bus">0</span></div>
+                    <div class="bd-bar-bg"><div class="bd-bar bg-bus" id="bd-bar-bus" style="width: 0%"></div></div>
+                </div>
+                <div class="breakdown-row">
+                    <div class="bd-header c-truck"><span>truck</span><span id="bd-truck">0</span></div>
+                    <div class="bd-bar-bg"><div class="bd-bar bg-truck" id="bd-bar-truck" style="width: 0%"></div></div>
+                </div>
+                <div class="breakdown-row">
+                    <div class="bd-header c-moto"><span>motorcycle</span><span id="bd-moto">0</span></div>
+                    <div class="bd-bar-bg"><div class="bd-bar bg-moto" id="bd-bar-moto" style="width: 0%"></div></div>
+                </div>
+                <div class="breakdown-row">
+                    <div class="bd-header c-bike"><span>bicycle</span><span id="bd-bike">0</span></div>
+                    <div class="bd-bar-bg"><div class="bd-bar bg-bike" id="bd-bar-bike" style="width: 0%"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Detections Log (Full Width) -->
+    <div class="detections-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight:600;">Live Detections</div>
+            <div class="text-muted" style="font-size:0.8rem" id="log-count">0 records</div>
+        </div>
+        <table class="log-table" id="log-table-body">
+            <!-- Populated via JS -->
+        </table>
+    </div>
+
+    <!-- Watchlist Bottom Grid -->
+    <div class="bottom-grid">
+        <div class="wl-alerts">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem;">
+                <div style="font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight:600;">Watchlist Alerts</div>
+            </div>
+            <div id="alerts-container">
+                <!-- JS populated -->
+            </div>
+        </div>
+
+        <div class="wl-manage">
+            <div style="font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight:600;">Watchlist Plates</div>
+            <div class="wl-input-group">
+                <input type="text" id="new-plate-input" placeholder="Enter Registration No." autocomplete="off">
+                <button class="btn" onclick="addPlate()">+ Add</button>
+            </div>
+            <div class="plate-chips" id="chips-container">
+                <!-- JS Populated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT REALTIME DATA LINK -->
+    <script>
+        // Clock Update
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+        }, 1000);
+
+        // Fetch Stats Loop
+        async function fetchStats() {
+            try {
+                const res = await fetch('/api/stats');
+                const data = await res.json();
+                
+                // Update Top Stats
+                document.getElementById('stat-veh').innerText = data.total_vehicles;
+                document.getElementById('stat-pax').innerText = data.total_passengers;
+                document.getElementById('stat-plates').innerText = data.total_plates_read;
+                document.getElementById('stat-alerts').innerText = data.total_alerts;
+
+                // Update Breakdown
+                const max_veh = Math.max(1, data.total_vehicles); // avoid div by 0
+                const bd = data.vehicle_breakdown;
+                
+                document.getElementById('bd-car').innerText = bd.car;
+                document.getElementById('bd-bar-car').style.width = (bd.car / max_veh * 100) + '%';
+                
+                document.getElementById('bd-bus').innerText = bd.bus;
+                document.getElementById('bd-bar-bus').style.width = (bd.bus / max_veh * 100) + '%';
+                
+                document.getElementById('bd-truck').innerText = bd.truck;
+                document.getElementById('bd-bar-truck').style.width = (bd.truck / max_veh * 100) + '%';
+                
+                document.getElementById('bd-moto').innerText = bd.motorcycle;
+                document.getElementById('bd-bar-moto').style.width = (bd.motorcycle / max_veh * 100) + '%';
+                
+                document.getElementById('bd-bike').innerText = bd.bicycle;
+                document.getElementById('bd-bar-bike').style.width = (bd.bicycle / max_veh * 100) + '%';
+
+                // Update Logs
+                const logBody = document.getElementById('log-table-body');
+                document.getElementById('log-count').innerText = data.live_detections.length + ' records';
+                let logHTML = '';
+                data.live_detections.slice(0, 5).forEach(log => {
+                    let colorClass = 'c-car';
+                    if(log.type == 'bus') colorClass='c-bus';
+                    if(log.type == 'truck') colorClass='c-truck';
+                    if(log.type == 'motorcycle') colorClass='c-moto';
+                    if(log.type == 'bicycle') colorClass='c-bike';
+
+                    // Alert check formatting
+                    let plateClass = "plate-box";
+                    if(log.plate !== "Scanning..." && window.currentWatchlist && window.currentWatchlist.includes(log.plate)) {
+                        plateClass = "plate-box" + " border" + " border-red-500" + " text-red-500"; // Raw styles or override
+                        plateClass += " !border-[#ef4444] !text-[#ef4444]"; // Use inline specific overrides for alert
+                    }
+
+                    logHTML += `
+                        <tr>
+                            <td width="15%"><span class="tag ${colorClass}">${log.type}</span></td>
+                            <td><span class="${plateClass}" style="${(log.plate !== 'Scanning...' && window.currentWatchlist && window.currentWatchlist.includes(log.plate)) ? 'color: var(--neon-red); border-color: var(--neon-red);' : ''}">${log.plate}</span></td>
+                            <td class="text-right">${log.pax} pax</td>
+                            <td class="text-right text-muted">${log.conf}%</td>
+                        </tr>
+                    `;
+                });
+                logBody.innerHTML = logHTML;
+
+                // Update Active Alerts Container
+                const alertsContainer = document.getElementById('alerts-container');
+                let alertsHTML = '';
+                data.active_alerts.forEach(al => {
+                    alertsHTML += `
+                        <div class="alert-row">
+                            <div style="color: var(--neon-red); font-weight: bold;">!</div>
+                            <div style="flex: 1; margin-left:1rem;">
+                                <div style="color: var(--neon-red); font-weight:700;">${al.plate}</div>
+                                <div class="text-muted" style="font-size:0.75rem;">${al.type} · ${al.pax} pax</div>
+                            </div>
+                            <div class="text-muted" style="font-size:0.8rem;">${al.time}</div>
+                        </div>
+                    `;
+                });
+                alertsContainer.innerHTML = alertsHTML;
+
+            } catch(e) {}
+        }
+
+        // Fetch Watchlist API
+        async function fetchWatchlist() {
+            try {
+                const res = await fetch('/api/watchlist');
+                const plates = await res.json();
+                window.currentWatchlist = plates; // Store globally for log checks
+                const container = document.getElementById('chips-container');
+                container.innerHTML = plates.map(p => `
+                    <div class="chip">
+                        ${p} <span class="chip-del" onclick="deletePlate('${p}')">x</span>
+                    </div>
+                `).join('');
+            } catch(e) {}
+        }
+
+        async function addPlate() {
+            const val = document.getElementById('new-plate-input').value;
+            if(!val) return;
+            await fetch('/api/watchlist', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({plate: val})
+            });
+            document.getElementById('new-plate-input').value = '';
+            fetchWatchlist();
+        }
+
+        async function deletePlate(plate) {
+            await fetch('/api/watchlist/delete', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({plate: plate})
+            });
+            fetchWatchlist();
+        }
+
+        // Init Polling
+        fetchWatchlist();
+        setInterval(fetchStats, 1000);
+    </script>
+
+</body>
+</html>
